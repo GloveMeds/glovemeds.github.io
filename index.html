@@ -129,7 +129,8 @@
  <label class="field-label">Additional Mobile Numbers (Comma separated)</label>
  <input id="regExtraMobiles" type="text" placeholder="e.g. 9820011111, 9820022222" class="input-box" />
  <label class="field-label">Customer Category *</label>
- <select id="regCategory" class="input-box category-dropdown"></select>
+ <select id="regCategory" onchange="toggleCustomCategory('regCategory', 'regCustomCategory')" class="input-box category-dropdown"></select>
+ <input id="regCustomCategory" type="text" placeholder="Write your custom business / category details..." class="input-box hidden" style="margin-top:6px;" />
  <div class="grid-2">
  <div>
  <label class="field-label">State *</label>
@@ -177,10 +178,17 @@
  <div id="paymentDueSection"></div>
  <div id="alertsSection"></div>
 
- <!-- CUSTOMER CATALOGUE QUICK SEARCH & CATEGORY FILTER -->
+ <!-- CUSTOMER CATALOGUE QUICK SEARCH, SORT & CATEGORY FILTER -->
  <div id="custCatalogueFilterBar" class="item-card" style="padding:10px 12px; margin-bottom:12px; background:#fff;">
  <div style="display:flex; gap:6px; align-items:center;">
  <input id="custProdSearch" type="text" oninput="renderProducts()" placeholder="Search Latex, Nitrile, Surgical, Mask..." class="input-box" style="padding:8px 10px; font-size:13px;" />
+ <select id="custProdSort" onchange="renderProducts()" class="input-box" style="padding:8px 6px; font-size:11px; font-weight:700; width:auto;">
+ <option value="default">Sort: Newest</option>
+ <option value="az">Name: A → Z</option>
+ <option value="za">Name: Z → A</option>
+ <option value="price_asc">Rate: Low → High</option>
+ <option value="price_desc">Rate: High → Low</option>
+ </select>
  <button type="button" onclick="clearCustomerProductFilter()" class="btn-sm btn-tint" style="padding:8px 10px;">Clear</button>
  </div>
  <div id="custCategoryPills" class="filter-pills" style="margin-top:8px; margin-bottom:0;"></div>
@@ -482,9 +490,27 @@
  <!-- SINGLE CUSTOMER RATE SHEET (QUICK EDIT) -->
  <div class="item-card" style="background:#f0fdf4; border-color:#bbf7d0;">
  <strong style="font-size:14px; color:#166534;">Single Customer Rate Sheet (Quick Edit)</strong>
- <p style="font-size:11px; color:#15803d; margin-top:3px;">Select a customer, enter rates for all products together, and click Save All Rates. Leave blank to show only MRP.</p>
+ <p style="font-size:11px; color:#15803d; margin-top:3px;">Select a customer, filter/sort products below, enter rates, and click Save All Rates. Leave blank to show only MRP.</p>
  <label class="field-label">Select Customer</label>
  <select id="rateCustomerId" onchange="renderCustomerBulkRateGrid()" class="input-box"></select>
+
+ <!-- SEARCH, SORT & CATEGORY FILTER PILLS FOR QUICK RATE EDIT -->
+ <div style="margin-top:10px; background:#fff; border:1px solid #bbf7d0; border-radius:12px; padding:10px;">
+ <div style="display:flex; gap:6px; align-items:center;">
+ <input id="rateProdSearch" type="text" oninput="filterRateSheetRows()" placeholder="Search Latex, Nitrile, Surgical, Mask..." class="input-box" style="padding:7px 10px; font-size:12px;" />
+ <select id="rateSortOrder" onchange="renderCustomerBulkRateGrid()" class="input-box" style="padding:7px 6px; font-size:11px; font-weight:700; width:auto;">
+ <option value="default">Sort: Default</option>
+ <option value="az">Sort: A → Z</option>
+ <option value="za">Sort: Z → A</option>
+ <option value="rate_set">Sort: Rated First</option>
+ <option value="mrp_asc">Sort: MRP Low → High</option>
+ <option value="mrp_desc">Sort: MRP High → Low</option>
+ </select>
+ <button type="button" onclick="clearRateSheetFilter()" class="btn-sm btn-tint" style="padding:7px 9px;">Clear</button>
+ </div>
+ <div id="rateCategoryPills" class="filter-pills" style="margin-top:8px; margin-bottom:0;"></div>
+ </div>
+
  <div id="bulkCustomerRateGrid" style="margin-top:10px; background:#fff; border-radius:12px; padding:8px 10px; border:1px solid #bbf7d0;"></div>
  <button id="saveBulkRatesBtn" type="button" onclick="saveAllCustomerRates()" class="btn-primary" style="background:#15803d;">Save All Rates for Customer</button>
  </div>
@@ -523,7 +549,8 @@
  <label class="field-label">Additional Mobile Numbers (Optional)</label>
  <input id="custExtraMobiles" type="text" placeholder="e.g. 9820011111, 9820022222" class="input-box" />
  <label class="field-label">Customer Category *</label>
- <select id="custCategory" class="input-box category-dropdown"></select>
+ <select id="custCategory" onchange="toggleCustomCategory('custCategory', 'custCustomCategory')" class="input-box category-dropdown"></select>
+ <input id="custCustomCategory" type="text" placeholder="Write custom business / category details..." class="input-box hidden" style="margin-top:6px;" />
  <div class="grid-2">
  <div>
  <label class="field-label">State *</label>
@@ -761,7 +788,8 @@
  </div>
  <div>
  <label class="field-label">Category</label>
- <select id="editCustCategory" class="input-box category-dropdown"></select>
+ <select id="editCustCategory" onchange="toggleCustomCategory('editCustCategory', 'editCustCustomCategory')" class="input-box category-dropdown"></select>
+ <input id="editCustCustomCategory" type="text" placeholder="Write custom category..." class="input-box hidden" style="margin-top:6px;" />
  </div>
  </div>
  <label class="field-label">Additional Mobile Numbers</label>
@@ -854,10 +882,28 @@
  const allStateOpts = `<option value="All">All States</option>` + INDIAN_STATES.map(s => `<option value="${s}">${s}</option>`).join('');
  document.querySelectorAll('.state-dropdown-all').forEach(el => el.innerHTML = allStateOpts);
 
- const catOpts = CUSTOMER_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+ const catOpts = CUSTOMER_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('') +
+ `<option value="CUSTOM">Other / Custom Category...</option>`;
  document.querySelectorAll('.category-dropdown').forEach(el => el.innerHTML = catOpts);
  const allCatOpts = `<option value="All">All Categories</option>` + CUSTOMER_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
  document.querySelectorAll('.category-dropdown-all').forEach(el => el.innerHTML = allCatOpts);
+ }
+
+ function toggleCustomCategory(selectId, inputId) {
+ const sel = document.getElementById(selectId);
+ const inp = document.getElementById(inputId);
+ if (!sel || !inp) return;
+ inp.classList.toggle('hidden', sel.value !== 'CUSTOM');
+ if (sel.value === 'CUSTOM') inp.focus();
+ }
+
+ function getSelectedCategory(selectId, inputId) {
+ const sel = document.getElementById(selectId);
+ if (!sel) return '';
+ if (sel.value === 'CUSTOM') {
+ return (document.getElementById(inputId)?.value || '').trim();
+ }
+ return sel.value;
  }
  populateDropdowns();
 
@@ -1071,7 +1117,8 @@
  const mobile = document.getElementById('regMobile').value.trim();
  const pin = document.getElementById('regPin').value.trim();
  const extra_mobiles = document.getElementById('regExtraMobiles').value.trim();
- const category = document.getElementById('regCategory').value;
+ const category = getSelectedCategory('regCategory', 'regCustomCategory');
+ if (!category) { err.textContent = 'Please select or write your Customer Category.'; err.classList.remove('hidden'); return; }
  const state = document.getElementById('regState').value;
  const city = document.getElementById('regCity').value.trim();
  const transport_name = document.getElementById('regTransport').value.trim();
@@ -1390,7 +1437,19 @@
  CUST_SELECTED_CAT = 'All';
  const searchEl = document.getElementById('custProdSearch');
  if (searchEl) searchEl.value = '';
+ const sortEl = document.getElementById('custProdSort');
+ if (sortEl) sortEl.value = 'default';
  renderProducts();
+ }
+
+ function sortCustomerProducts(list) {
+ const mode = document.getElementById('custProdSort')?.value || 'default';
+ const arr = [...list];
+ if (mode === 'az') arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+ else if (mode === 'za') arr.sort((a, b) => String(b.name || '').localeCompare(String(a.name || '')));
+ else if (mode === 'price_asc') arr.sort((a, b) => getCustomerRateInfo(a).rate - getCustomerRateInfo(b).rate);
+ else if (mode === 'price_desc') arr.sort((a, b) => getCustomerRateInfo(b).rate - getCustomerRateInfo(a).rate);
+ return arr;
  }
 
  function renderCustomerCategoryPills() {
@@ -1418,21 +1477,21 @@
  renderCustomerCategoryPills();
 
  const newBoxOnly = document.getElementById('newOnlyBoxFilter').checked;
- const boxProducts = PRODUCTS.filter(p =>
+ const boxProducts = sortCustomerProducts(PRODUCTS.filter(p =>
  (p.range_type || 'Box Range') === 'Box Range' &&
  (!newBoxOnly || p.is_new_arrival) &&
  matchesCustomerSearchAndCat(p)
- );
+ ));
  document.getElementById('boxProductList').innerHTML = boxProducts.length
  ? boxProducts.map(p => buildProductCardHtml(p, true)).join('')
  : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Box Range.</p>';
 
  const newLooseOnly = document.getElementById('newOnlyLooseFilter').checked;
- const looseProducts = PRODUCTS.filter(p =>
+ const looseProducts = sortCustomerProducts(PRODUCTS.filter(p =>
  p.range_type === 'Loose Gloves' &&
  (!newLooseOnly || p.is_new_arrival) &&
  matchesCustomerSearchAndCat(p)
- );
+ ));
  document.getElementById('looseProductList').innerHTML = looseProducts.length
  ? looseProducts.map(p => buildProductCardHtml(p, false)).join('')
  : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Loose Gloves / Masks.</p>';
@@ -1680,6 +1739,7 @@
  ADMIN_INVOICES = invs || [];
  PRODUCTS = prods || [];
  ADMIN_RATES = rates || [];
+ if (!isBackgroundPoll) RATE_DRAFT_BY_CUST = {};
 
  const unseen = ADMIN_ORDERS.filter(o => o.admin_seen === false);
  const badge = document.getElementById('newOrderBadge');
@@ -2116,7 +2176,18 @@
  document.getElementById('editCustName').value = c.company_name;
  document.getElementById('editCustMobile').value = c.mobile;
  document.getElementById('editCustExtraMobiles').value = c.extra_mobiles || '';
- document.getElementById('editCustCategory').value = c.category;
+ const editCatSel = document.getElementById('editCustCategory');
+ const editCatCustom = document.getElementById('editCustCustomCategory');
+ const hasStdCat = Array.from(editCatSel.options).some(o => o.value === c.category && o.value !== 'CUSTOM');
+ if (hasStdCat) {
+ editCatSel.value = c.category;
+ editCatCustom.classList.add('hidden');
+ editCatCustom.value = '';
+ } else {
+ editCatSel.value = 'CUSTOM';
+ editCatCustom.classList.remove('hidden');
+ editCatCustom.value = c.category || '';
+ }
  document.getElementById('editCustCity').value = c.city || '';
  document.getElementById('editCustTransport').value = c.transport_name || '';
  document.getElementById('editCustRemark').value = c.dispatch_remark || '';
@@ -2130,7 +2201,7 @@
  company_name: document.getElementById('editCustName').value.trim(),
  mobile: document.getElementById('editCustMobile').value.trim(),
  extra_mobiles: document.getElementById('editCustExtraMobiles').value.trim(),
- category: document.getElementById('editCustCategory').value,
+ category: getSelectedCategory('editCustCategory', 'editCustCustomCategory') || 'Retailer',
  city: document.getElementById('editCustCity').value.trim(),
  transport_name: document.getElementById('editCustTransport').value.trim(),
  dispatch_remark: document.getElementById('editCustRemark').value.trim()
@@ -2181,25 +2252,105 @@
  } catch (err) { alert('Error: ' + err.message); }
  }
 
- /* BULK CUSTOMER RATE SHEET: RENDER ALL PRODUCTS AT ONCE & SAVE ALL IN 1 CLICK */
+ /* BULK CUSTOMER RATE SHEET: SEARCH, SORT, CATEGORY FILTER PILLS & SAVE ALL IN 1 CLICK */
+ let RATE_SELECTED_CAT = 'All';
+ let RATE_DRAFT_BY_CUST = {};
+
+ function ensureRateDraftForCustomer(cid) {
+ if (!RATE_DRAFT_BY_CUST[cid]) {
+ RATE_DRAFT_BY_CUST[cid] = {};
+ PRODUCTS.forEach(p => {
+ const existing = ADMIN_RATES.find(r => r.customer_id === cid && r.product_id === p.product_id);
+ RATE_DRAFT_BY_CUST[cid][p.product_id] = existing ? String(existing.custom_price) : '';
+ });
+ }
+ return RATE_DRAFT_BY_CUST[cid];
+ }
+
+ function updateDraftRateValue(cid, pid, val) {
+ const draft = ensureRateDraftForCustomer(cid);
+ draft[pid] = val;
+ }
+
+ function setRateCatFilter(cat) {
+ RATE_SELECTED_CAT = cat;
+ renderCustomerBulkRateGrid();
+ }
+
+ function clearRateSheetFilter() {
+ RATE_SELECTED_CAT = 'All';
+ const sInp = document.getElementById('rateProdSearch');
+ if (sInp) sInp.value = '';
+ const sortSel = document.getElementById('rateSortOrder');
+ if (sortSel) sortSel.value = 'default';
+ renderCustomerBulkRateGrid();
+ }
+
+ function filterRateSheetRows() {
+ renderCustomerBulkRateGrid();
+ }
+
+ function renderRateCategoryPills() {
+ const box = document.getElementById('rateCategoryPills');
+ if (!box) return;
+ const uniqueCats = Array.from(new Set(PRODUCTS.map(p => String(p.category || '').trim()).filter(Boolean)));
+ const allCats = ['All', ...uniqueCats];
+ box.innerHTML = allCats.map(cat => {
+ const active = RATE_SELECTED_CAT === cat ? 'active' : '';
+ const safeCat = cat.replace(/'/g, "\\'");
+ return `<button type="button" onclick="setRateCatFilter('${safeCat}')" class="pill-btn ${active}" style="padding:4px 10px; font-size:10px;">${cat}</button>`;
+ }).join('');
+ }
+
  function renderCustomerBulkRateGrid() {
+ renderRateCategoryPills();
  const cid = document.getElementById('rateCustomerId').value;
  const box = document.getElementById('bulkCustomerRateGrid');
  if (!cid || !PRODUCTS.length) {
  box.innerHTML = '<span style="color:#64748b; font-size:12px;">No products or customer selected.</span>';
  return;
  }
- box.innerHTML = PRODUCTS.map(p => {
- const existing = ADMIN_RATES.find(r => r.customer_id === cid && r.product_id === p.product_id);
+
+ const draft = ensureRateDraftForCustomer(cid);
+ const q = (document.getElementById('rateProdSearch')?.value || '').toLowerCase().trim();
+ const sortMode = document.getElementById('rateSortOrder')?.value || 'default';
+
+ let filtered = PRODUCTS.filter(p => {
+ const catOk = RATE_SELECTED_CAT === 'All' || String(p.category || '').trim() === RATE_SELECTED_CAT;
+ if (!catOk) return false;
+ if (!q) return true;
+ const hay = `${p.name || ''} ${p.category || ''} ${p.range_type || ''} ${p.specs || ''}`.toLowerCase();
+ return hay.includes(q);
+ });
+
+ if (sortMode === 'az') filtered.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+ else if (sortMode === 'za') filtered.sort((a, b) => String(b.name || '').localeCompare(String(a.name || '')));
+ else if (sortMode === 'mrp_asc') filtered.sort((a, b) => (Number(a.retailer_price) || 0) - (Number(b.retailer_price) || 0));
+ else if (sortMode === 'mrp_desc') filtered.sort((a, b) => (Number(b.retailer_price) || 0) - (Number(a.retailer_price) || 0));
+ else if (sortMode === 'rate_set') {
+ filtered.sort((a, b) => {
+ const hasA = Number(draft[a.product_id]) > 0 ? 0 : 1;
+ const hasB = Number(draft[b.product_id]) > 0 ? 0 : 1;
+ return hasA - hasB;
+ });
+ }
+
+ if (!filtered.length) {
+ box.innerHTML = '<div style="color:#64748b; font-size:12px; text-align:center; padding:14px 0;">No matching products in this filter.</div>';
+ return;
+ }
+
+ box.innerHTML = filtered.map(p => {
+ const currentVal = draft[p.product_id] !== undefined ? draft[p.product_id] : '';
  return `
  <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid #f1f5f9; gap:8px;">
  <div style="font-size:12px; flex:1;">
  <strong style="color:#1e293b;">${p.name}</strong>
- <div style="font-size:10px; color:#64748b;">${p.range_type || 'Box Range'} • MRP: ₹${p.retailer_price || 0}</div>
+ <div style="font-size:10px; color:#64748b;">${p.range_type || 'Box Range'} • ${p.category || ''} • MRP: ₹${p.retailer_price || 0}</div>
  </div>
- <input type="number" data-pid="${p.product_id}" class="bulk-cust-rate-inp input-box"
- style="width:105px; padding:7px 8px; font-size:13px;" placeholder="Rate ₹"
- value="${existing ? existing.custom_price : ''}" />
+ <input type="number" step="any" data-pid="${p.product_id}" oninput="updateDraftRateValue('${cid}', '${p.product_id}', this.value)"
+ class="bulk-cust-rate-inp input-box" style="width:105px; padding:7px 8px; font-size:13px;" placeholder="Rate ₹"
+ value="${currentVal}" />
  </div>`;
  }).join('');
  }
@@ -2208,13 +2359,13 @@
  const customer_id = document.getElementById('rateCustomerId').value;
  if (!customer_id) { alert('Please select a customer.'); return; }
 
- const inputs = document.querySelectorAll('.bulk-cust-rate-inp');
+ const draft = ensureRateDraftForCustomer(customer_id);
  const toUpsert = [];
  const toDeletePids = [];
 
- inputs.forEach(inp => {
- const val = inp.value.trim();
- const pid = inp.dataset.pid;
+ PRODUCTS.forEach(p => {
+ const pid = p.product_id;
+ const val = String(draft[pid] || '').trim();
  if (val !== '' && Number(val) > 0) {
  toUpsert.push({ customer_id, product_id: pid, custom_price: Number(val) });
  } else {
@@ -2234,6 +2385,7 @@
  await sbDelete('customer_rates', `customer_id=eq.${encodeURIComponent(customer_id)}&product_id=eq.${encodeURIComponent(pid)}`);
  }
  }
+ delete RATE_DRAFT_BY_CUST[customer_id];
  alert('All product rates updated for this customer!');
  loadAdminData();
  } catch (err) {
@@ -2502,22 +2654,24 @@
  const name = document.getElementById('custName').value.trim();
  const mobile = document.getElementById('custMobile').value.trim();
  const pin = document.getElementById('custPin').value.trim();
+ const category = getSelectedCategory('custCategory', 'custCustomCategory');
  const state = document.getElementById('custState').value;
  const city = document.getElementById('custCity').value.trim();
- if (!name || !mobile || !pin || !state || !city) { alert('Fill Company, Mobile, PIN, State, and City.'); return; }
+ if (!name || !mobile || !pin || !category || !state || !city) { alert('Fill Company, Mobile, PIN, Category, State, and City.'); return; }
  try {
  await sbInsert('customers', {
  customer_id: 'CUST-' + Math.floor(1000 + Math.random() * 9000),
  company_name: name, mobile, pin,
  extra_mobiles: document.getElementById('custExtraMobiles').value.trim(),
- category: document.getElementById('custCategory').value,
+ category,
  state, city,
  transport_name: document.getElementById('custTransport').value.trim(),
  dispatch_remark: document.getElementById('custRemark').value.trim(),
  assigned_partner_id: document.getElementById('custAssignedPartner').value
  });
  alert('Customer account created!');
- ['custName', 'custMobile', 'custExtraMobiles', 'custPin', 'custCity', 'custTransport', 'custRemark'].forEach(id => document.getElementById(id).value = '');
+ ['custName', 'custMobile', 'custExtraMobiles', 'custPin', 'custCity', 'custTransport', 'custRemark', 'custCustomCategory'].forEach(id => document.getElementById(id).value = '');
+ document.getElementById('custCustomCategory').classList.add('hidden');
  loadAdminData();
  } catch (err) { alert('Error: ' + err.message); }
  }
