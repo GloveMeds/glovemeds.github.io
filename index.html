@@ -304,13 +304,14 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 
 <label class="field-label">Select Customer Order</label>
-<select id="piSourceOrderId" onchange="renderAutoPiPreview()" class="input-box"></select>
+<select id="piSourceOrderId" onchange="onPiOrderOrCompanyChanged()" class="input-box"></select>
 
 <div id="autoPiCompanyNote" style="font-size:11px; color:#1e3a8a; font-weight:700; margin-top:8px;"></div>
 <div id="autoPiPreviewBox" style="margin-top:10px; background:#fff; border-radius:12px; padding:10px; border:1px solid #cbd5e1; overflow-x:auto;"></div>
+
 <div class="grid-2" style="margin-top:10px;">
-<button type="button" onclick="copyAutoPiText()" class="btn-sm btn-tint" style="padding:9px; text-align:center;">Copy PI Summary</button>
-<button type="button" onclick="printAutoPiSheet()" class="btn-sm" style="padding:9px; text-align:center;">Print / Save PI PDF</button>
+<button id="piUploadDirectBtn" type="button" onclick="uploadGeneratedPiToCustomer()" class="btn-sm" style="padding:10px 8px; text-align:center; background:#15803d;">1. OK &amp; Upload to Customer</button>
+<button id="piEditToggleBtn" type="button" onclick="togglePiEditMode()" class="btn-sm btn-amber" style="padding:10px 8px; text-align:center;">2. Edit PI (Rate / GST / Size)</button>
 </div>
 </div>
 </div>
@@ -518,6 +519,15 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 <button id="uploadDocBtn" type="button" onclick="adminUploadDoc()" class="btn-primary">Upload to Customer Vault &amp; Notify</button>
 </div>
+</div>
+
+<div class="item-card" style="margin-top:12px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+<strong style="font-size:14px; color:#1B3686;">Uploaded Customer Attachments (View / Delete)</strong>
+<button type="button" onclick="loadAdminData()" class="btn-sm btn-tint">Refresh</button>
+</div>
+<p style="font-size:11px; color:#64748b; margin-bottom:8px;">Showing attachments for the selected customer above (or all recent uploads when none is selected).</p>
+<div id="adminUploadedDocsList"></div>
 </div>
 </div>
 
@@ -2003,9 +2013,13 @@ if (isBackgroundPoll) return;
 
 renderAdminProductsList();
 
-const custOpts = ADMIN_CUSTOMERS.map(c => `<option value="${c.customer_id}">${c.company_name} (${c.category} - ${c.city || c.state})</option>`).join('');
+const custOpts = `<option value="">-- Select Customer Name --</option>` + ADMIN_CUSTOMERS.map(c => `<option value="${c.customer_id}">${c.company_name} (${c.category} - ${c.city || c.state})</option>`).join('');
+const prevDocCust = document.getElementById('docCustomerId').value;
+const prevRateCust = document.getElementById('rateCustomerId').value;
 document.getElementById('docCustomerId').innerHTML = custOpts;
 document.getElementById('rateCustomerId').innerHTML = custOpts;
+if (prevDocCust && ADMIN_CUSTOMERS.some(c => c.customer_id === prevDocCust)) document.getElementById('docCustomerId').value = prevDocCust;
+if (prevRateCust && ADMIN_CUSTOMERS.some(c => c.customer_id === prevRateCust)) document.getElementById('rateCustomerId').value = prevRateCust;
 autoFillCustomerTransport();
 renderCustomerBulkRateGrid();
 
@@ -2014,7 +2028,7 @@ const partnerOpts = `<option value="">-- Direct / Unassigned --</option>` + part
 document.getElementById('custAssignedPartner').innerHTML = partnerOpts;
 
 const partnerOnlyOpts = partners.length
-? partners.map(p => `<option value="${p.customer_id}">${p.company_name} (${p.category} • ${p.city || p.state})</option>`).join('')
+? `<option value="">-- Select Partner Name --</option>` + partners.map(p => `<option value="${p.customer_id}">${p.company_name} (${p.category} • ${p.city || p.state})</option>`).join('')
 : `<option value="">No Distributors/Stockists/Dealers added yet</option>`;
 document.getElementById('handoverFromPartner').innerHTML = partnerOnlyOpts;
 document.getElementById('handoverToPartner').innerHTML = partnerOnlyOpts;
@@ -2024,6 +2038,7 @@ populatePiOrderDropdown();
 renderAutoPiPreview();
 renderAdminCustomersList();
 renderAdminPayments();
+renderAdminUploadedDocsList();
 }
 
 async function markAllOrdersSeen() {
@@ -2661,7 +2676,8 @@ event.target.value = '';
 function autoFillCustomerTransport() {
 const cid = document.getElementById('docCustomerId').value;
 const cust = ADMIN_CUSTOMERS.find(c => c.customer_id === cid);
-if (cust && cust.transport_name) document.getElementById('docTransporter').value = cust.transport_name;
+document.getElementById('docTransporter').value = (cust && cust.transport_name) ? cust.transport_name : '';
+renderAdminUploadedDocsList();
 }
 
 async function reassignSingleRetailer(retailerId, partnerId) {
@@ -2907,6 +2923,9 @@ document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-co
 }
 
 let ACTIVE_PI_COMPANY = 'MVA';
+let PI_EDIT_MODE = false;
+let PI_EDIT_DRAFT_KEY = '';
+let PI_EDIT_ROWS = [];
 
 function switchPiCompanyTab(code) {
 ACTIVE_PI_COMPANY = code;
@@ -2914,6 +2933,38 @@ ACTIVE_PI_COMPANY = code;
 const btn = document.getElementById('piTabBtn' + c);
 if (btn) btn.classList.toggle('active', c === code);
 });
+onPiOrderOrCompanyChanged();
+}
+
+function onPiOrderOrCompanyChanged() {
+PI_EDIT_MODE = false;
+PI_EDIT_DRAFT_KEY = '';
+PI_EDIT_ROWS = [];
+const editBtn = document.getElementById('piEditToggleBtn');
+if (editBtn) {
+editBtn.textContent = '2. Edit PI (Rate / GST / Size)';
+editBtn.classList.remove('btn-tint');
+editBtn.classList.add('btn-amber');
+}
+renderAutoPiPreview();
+}
+
+function togglePiEditMode() {
+const orderId = document.getElementById('piSourceOrderId')?.value;
+if (!orderId) { alert('Please select a customer order first.'); return; }
+PI_EDIT_MODE = !PI_EDIT_MODE;
+const editBtn = document.getElementById('piEditToggleBtn');
+if (editBtn) {
+if (PI_EDIT_MODE) {
+editBtn.textContent = 'Done Editing (Preview PI)';
+editBtn.classList.remove('btn-amber');
+editBtn.classList.add('btn-tint');
+} else {
+editBtn.textContent = '2. Edit PI (Rate / GST / Size)';
+editBtn.classList.remove('btn-tint');
+editBtn.classList.add('btn-amber');
+}
+}
 renderAutoPiPreview();
 }
 
@@ -2925,7 +2976,8 @@ if (!ADMIN_ORDERS.length) {
 sel.innerHTML = '<option value="">No orders available</option>';
 return;
 }
-sel.innerHTML = ADMIN_ORDERS.map(o => `<option value="${o.order_id}">${o.order_id} — ${o.company_name} (₹${o.total_amount})</option>`).join('');
+sel.innerHTML = `<option value="">-- Select Customer Order --</option>` +
+ADMIN_ORDERS.map(o => `<option value="${o.order_id}">${o.order_id} — ${o.company_name} (₹${o.total_amount})</option>`).join('');
 if (prev && ADMIN_ORDERS.some(o => o.order_id === prev)) sel.value = prev;
 }
 
@@ -3099,6 +3151,69 @@ finalAmt: item.finalAmt
 return { info, rows };
 }
 
+function getActivePiRows(ord) {
+const key = `${ord.order_id}__${ACTIVE_PI_COMPANY}`;
+if (PI_EDIT_DRAFT_KEY !== key) {
+const parsed = parseOrderLinesForPi(ord, ACTIVE_PI_COMPANY);
+PI_EDIT_ROWS = parsed.rows.map(r => ({ ...r }));
+PI_EDIT_DRAFT_KEY = key;
+}
+return PI_EDIT_ROWS;
+}
+
+function updatePiEditRow(idx, field, rawVal) {
+if (!PI_EDIT_ROWS[idx]) return;
+const row = PI_EDIT_ROWS[idx];
+if (field === 'itemText') {
+row.itemText = rawVal;
+} else if (field === 'qty') {
+row.qty = Math.max(0, Number(rawVal) || 0);
+} else if (field === 'rate') {
+row.rate = Math.max(0, Number(rawVal) || 0);
+} else if (field === 'gstRate') {
+row.gstRate = Math.max(0, Number(rawVal) || 0);
+}
+row.amount = row.qty * row.rate;
+row.gstAmt = (row.amount * row.gstRate) / 100;
+row.finalAmt = row.amount + row.gstAmt;
+
+const amtEl = document.getElementById(`piRowAmt_${idx}`);
+const gstEl = document.getElementById(`piRowGst_${idx}`);
+const finEl = document.getElementById(`piRowFin_${idx}`);
+if (amtEl) amtEl.textContent = '₹' + row.amount.toLocaleString('en-IN');
+if (gstEl) gstEl.textContent = '₹' + row.gstAmt.toFixed(2);
+if (finEl) finEl.textContent = '₹' + row.finalAmt.toFixed(2);
+
+let sub = 0, gstT = 0, grand = 0;
+PI_EDIT_ROWS.forEach(r => { sub += r.amount; gstT += r.gstAmt; grand += r.finalAmt; });
+const subEl = document.getElementById('piLiveSubTotal');
+const gstTotEl = document.getElementById('piLiveGstTotal');
+const grandEl = document.getElementById('piLiveGrandTotal');
+if (subEl) subEl.textContent = '₹' + sub.toLocaleString('en-IN');
+if (gstTotEl) gstTotEl.textContent = '₹' + gstT.toFixed(2);
+if (grandEl) grandEl.textContent = '₹' + grand.toFixed(2);
+}
+
+function addManualPiRow() {
+PI_EDIT_ROWS.push({
+sr: PI_EDIT_ROWS.length + 1,
+itemText: 'Custom Product (Size-Qty)',
+qty: 1,
+rate: 0,
+amount: 0,
+gstRate: ACTIVE_PI_COMPANY === 'MVA' ? 5 : 18,
+gstAmt: 0,
+finalAmt: 0
+});
+renderAutoPiPreview();
+}
+
+function removePiEditRow(idx) {
+PI_EDIT_ROWS.splice(idx, 1);
+PI_EDIT_ROWS.forEach((r, i) => r.sr = i + 1);
+renderAutoPiPreview();
+}
+
 function renderAutoPiPreview() {
 const box = document.getElementById('autoPiPreviewBox');
 const noteEl = document.getElementById('autoPiCompanyNote');
@@ -3116,9 +3231,10 @@ return;
 
 const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === ord.customer_id);
 const toCustomerName = custObj ? custObj.company_name : ord.company_name;
-const { rows } = parseOrderLinesForPi(ord, ACTIVE_PI_COMPANY);
-if (!rows.length) {
-box.innerHTML = `<div style="font-size:12px; color:#64748b; text-align:center; padding:14px;">No ${compInfo.gstLabel} items in order ${ord.order_id} for ${compInfo.fromCompany}.</div>`;
+const rows = getActivePiRows(ord);
+
+if (!rows.length && !PI_EDIT_MODE) {
+box.innerHTML = `<div style="font-size:12px; color:#64748b; text-align:center; padding:14px;">No ${compInfo.gstLabel} items in order ${ord.order_id} for ${compInfo.fromCompany}.<br/><button type="button" onclick="togglePiEditMode()" class="btn-sm btn-tint" style="margin-top:8px;">+ Add Manual Row in Edit PI</button></div>`;
 return;
 }
 
@@ -3126,14 +3242,70 @@ let subTotal = 0;
 let totalGst = 0;
 let grandTotal = 0;
 
-const bodyHtml = rows.map(r => {
+if (PI_EDIT_MODE) {
+const editBody = rows.map((r, idx) => {
 const lineGst = r.gstAmt !== undefined ? r.gstAmt : (r.finalAmt - r.amount);
 subTotal += r.amount;
 totalGst += lineGst;
 grandTotal += r.finalAmt;
 return `
 <tr>
-<td>${r.sr}</td>
+<td>${idx + 1}</td>
+<td><input type="text" value="${String(r.itemText).replace(/"/g, '&quot;')}" oninput="updatePiEditRow(${idx}, 'itemText', this.value)" class="input-box" style="padding:4px 6px; font-size:11px; min-width:140px;" /></td>
+<td><input type="number" step="any" value="${r.qty}" oninput="updatePiEditRow(${idx}, 'qty', this.value)" class="input-box" style="padding:4px 5px; font-size:11px; width:64px; text-align:right;" /></td>
+<td><input type="number" step="any" value="${r.rate}" oninput="updatePiEditRow(${idx}, 'rate', this.value)" class="input-box" style="padding:4px 5px; font-size:11px; width:64px; text-align:right;" /></td>
+<td id="piRowAmt_${idx}" class="num">₹${r.amount.toLocaleString('en-IN')}</td>
+<td>
+<select onchange="updatePiEditRow(${idx}, 'gstRate', this.value)" class="input-box" style="padding:4px 4px; font-size:11px; width:60px;">
+<option value="0" ${Number(r.gstRate) === 0 ? 'selected' : ''}>0%</option>
+<option value="5" ${Number(r.gstRate) === 5 ? 'selected' : ''}>5%</option>
+<option value="12" ${Number(r.gstRate) === 12 ? 'selected' : ''}>12%</option>
+<option value="18" ${Number(r.gstRate) === 18 ? 'selected' : ''}>18%</option>
+</select>
+<div id="piRowGst_${idx}" style="font-size:10px; color:#475569; text-align:right;">₹${lineGst.toFixed(2)}</div>
+</td>
+<td id="piRowFin_${idx}" class="num"><b>₹${r.finalAmt.toFixed(2)}</b></td>
+<td><button type="button" onclick="removePiEditRow(${idx})" class="btn-clear-media">×</button></td>
+</tr>`;
+}).join('');
+
+box.innerHTML = `
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+<strong style="font-size:12px; color:#92400e;">Editing PI (Live Calculation)</strong>
+<button type="button" onclick="addManualPiRow()" class="btn-sm btn-tint" style="padding:4px 8px; font-size:10px;">+ Add Item</button>
+</div>
+<table class="pi-table">
+<thead>
+<tr>
+<th>#</th>
+<th>Product (Size-Qty)</th>
+<th class="num">Qty</th>
+<th class="num">Rate</th>
+<th class="num">Amt</th>
+<th class="num">GST %</th>
+<th class="num">Final</th>
+<th></th>
+</tr>
+</thead>
+<tbody>${editBody}</tbody>
+</table>
+<div style="margin-top:8px; text-align:right; font-size:12px; line-height:1.6;">
+<div>Taxable Amount: <b id="piLiveSubTotal">₹${subTotal.toLocaleString('en-IN')}</b></div>
+<div>Total GST: <b id="piLiveGstTotal">₹${totalGst.toFixed(2)}</b></div>
+<div style="font-size:14px; color:#1B3686;">Final Amount with GST: <b id="piLiveGrandTotal">₹${grandTotal.toFixed(2)}</b></div>
+</div>
+<div style="font-size:10px; color:#15803d; font-weight:700; margin-top:6px;">After editing, click "1. OK &amp; Upload to Customer" below to send directly to ${toCustomerName}.</div>`;
+return;
+}
+
+const bodyHtml = rows.map((r, idx) => {
+const lineGst = r.gstAmt !== undefined ? r.gstAmt : (r.finalAmt - r.amount);
+subTotal += r.amount;
+totalGst += lineGst;
+grandTotal += r.finalAmt;
+return `
+<tr>
+<td>${idx + 1}</td>
 <td>${r.itemText}</td>
 <td class="num">${r.qty.toLocaleString('en-IN')}</td>
 <td class="num">₹${r.rate}</td>
@@ -3178,78 +3350,205 @@ box.innerHTML = `
 </div>`;
 }
 
-function copyAutoPiText() {
-const area = document.getElementById('printablePiArea');
-if (!area) return;
-navigator.clipboard.writeText(area.innerText);
-alert('Proforma Invoice summary copied!');
+async function uploadGeneratedPiToCustomer() {
+const orderId = document.getElementById('piSourceOrderId')?.value;
+if (!orderId) { alert('Please select a customer order first.'); return; }
+const ord = ADMIN_ORDERS.find(o => o.order_id === orderId);
+if (!ord) { alert('Selected order not found.'); return; }
+
+if (PI_EDIT_MODE) {
+PI_EDIT_MODE = false;
+const editBtn = document.getElementById('piEditToggleBtn');
+if (editBtn) {
+editBtn.textContent = '2. Edit PI (Rate / GST / Size)';
+editBtn.classList.remove('btn-tint');
+editBtn.classList.add('btn-amber');
+}
+renderAutoPiPreview();
 }
 
-function printAutoPiSheet() {
+const rows = getActivePiRows(ord);
+if (!rows.length) { alert('No items in this Proforma Invoice to upload.'); return; }
+
+const compInfo = getPiCompanyHeaderInfo(ACTIVE_PI_COMPANY);
+const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === ord.customer_id);
+const toCustomerName = custObj ? custObj.company_name : ord.company_name;
 const area = document.getElementById('printablePiArea');
-if (!area) return;
-const w = window.open('', '_blank');
-w.document.write(`<html><head><title>Proforma Invoice</title><style>body{font-family:sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:6px;font-size:12px;}th{background:#EEF3FF;color:#1B3686;}</style></head><body>${area.innerHTML}</body></html>`);
-  w.document.close();
-  w.print();
+const grandTotal = rows.reduce((s, r) => s + (Number(r.finalAmt) || 0), 0);
+
+const btn = document.getElementById('piUploadDirectBtn');
+btn.disabled = true; btn.textContent = 'Uploading PI...';
+
+try {
+const fullHtmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proforma Invoice - ${compInfo.fromCompany}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px;max-width:780px;margin:0 auto;color:#1e293b;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #cbd5e1;padding:7px;font-size:12px;text-align:left;}th{background:#EEF3FF;color:#1B3686;}.num{text-align:right;}</style></head><body>${area ? area.innerHTML : ''}</body></html>`;
+const blob = new Blob([fullHtmlDoc], { type: 'text/html' });
+const path = `PI_AUTO_${ACTIVE_PI_COMPANY}_${ord.order_id}_${Date.now()}.html`;
+
+const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/glovemeds-docs/${path}`, {
+method: "POST",
+headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "text/html" },
+body: blob
+});
+if (!upRes.ok) throw new Error(await upRes.text());
+const piPublicUrl = `${SUPABASE_URL}/storage/v1/object/public/glovemeds-docs/${path}`;
+
+const piRefNo = `PI-${ACTIVE_PI_COMPANY}-${ord.order_id.replace('GM-', '')}`;
+await sbInsert('invoices_lr', {
+customer_id: ord.customer_id,
+invoice_no: piRefNo,
+amount: Math.round(grandTotal),
+credit_days: 'Advance',
+payment_status: 'Unpaid',
+proforma_pdf_url: piPublicUrl,
+transporter: custObj && custObj.transport_name ? custObj.transport_name : ''
+});
+
+await sbPatch('orders', `order_id=eq.${encodeURIComponent(ord.order_id)}`, { status: 'Proforma Sent', admin_seen: true });
+
+await sbInsert('alerts', {
+title: `Proforma Invoice Sent (${compInfo.fromCompany})`,
+message: `GloveMeds has uploaded Proforma Invoice (${piRefNo}) for ₹${grandTotal.toFixed(2)}. Please check & tap "PI Feedback" in Invoices/LR to confirm OK or request changes.`,
+target_state: 'All',
+target_category: 'All',
+target_customer_id: ord.customer_id,
+offer_code: 'DOC'
+});
+
+alert(`Proforma Invoice uploaded directly to ${toCustomerName} & notification sent!`);
+loadAdminData();
+} catch (err) {
+alert('PI Upload Error: ' + err.message);
+}
+btn.disabled = false; btn.textContent = '1. OK & Upload to Customer';
+}
+
+function renderAdminUploadedDocsList() {
+const box = document.getElementById('adminUploadedDocsList');
+if (!box) return;
+const selectedCid = document.getElementById('docCustomerId')?.value || '';
+const list = selectedCid
+? ADMIN_INVOICES.filter(i => String(i.customer_id) === String(selectedCid))
+: ADMIN_INVOICES.slice(0, 25);
+
+if (!list.length) {
+box.innerHTML = '<div style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">No uploaded documents found for this selection.</div>';
+return;
+}
+
+box.innerHTML = list.map(inv => {
+const cust = ADMIN_CUSTOMERS.find(c => c.customer_id === inv.customer_id);
+const custLabel = cust ? cust.company_name : inv.customer_id;
+const dateStr = inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-IN') : '';
+const files = [
+{ col: 'proforma_pdf_url', label: 'PI 1', url: inv.proforma_pdf_url, cls: 'btn-amber' },
+{ col: 'proforma_pdf_url_2', label: 'PI 2', url: inv.proforma_pdf_url_2, cls: 'btn-amber' },
+{ col: 'invoice_pdf_url', label: 'Invoice 1', url: inv.invoice_pdf_url, cls: '' },
+{ col: 'invoice_pdf_url_2', label: 'Invoice 2', url: inv.invoice_pdf_url_2, cls: '' },
+{ col: 'lr_copy_url', label: 'LR 1', url: inv.lr_copy_url, cls: 'btn-tint' },
+{ col: 'lr_copy_url_2', label: 'LR 2', url: inv.lr_copy_url_2, cls: 'btn-tint' }
+].filter(f => f.url);
+
+const fileChips = files.map(f => `
+<div style="display:inline-flex; align-items:center; gap:3px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:3px 5px;">
+<a href="${f.url}" target="_blank" class="btn-sm ${f.cls}" style="padding:4px 7px; font-size:10px;">${f.label}</a>
+<button type="button" onclick="deleteSingleVaultFile('${inv.id}', '${f.col}', '${f.label}')" class="btn-clear-media" title="Delete ${f.label}">×</button>
+</div>
+`).join('');
+
+return `
+<div class="item-card" style="padding:10px 12px; margin-bottom:8px;">
+<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+<div>
+<strong style="font-size:12px; color:#1B3686;">${custLabel}</strong>
+<div style="font-size:11px; color:#475569;">${inv.invoice_no ? 'Doc #' + inv.invoice_no + ' • ' : ''}₹${inv.amount || 0} • ${dateStr}</div>
+</div>
+<button type="button" onclick="deleteEntireVaultRecord('${inv.id}')" class="btn-sm btn-red" style="padding:4px 8px; font-size:10px;">Delete Entry</button>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:7px;">
+${fileChips || '<span style="font-size:10px; color:#94a3b8;">No file attachments on this entry</span>'}
+</div>
+</div>`;
+}).join('');
+}
+
+async function deleteSingleVaultFile(recordId, columnName, label) {
+if (!confirm(`Delete ${label} attachment from customer vault?`)) return;
+try {
+await sbPatch('invoices_lr', `id=eq.${recordId}`, { [columnName]: '' });
+alert(`${label} deleted.`);
+loadAdminData();
+} catch (err) {
+alert('Delete error: ' + err.message);
+}
+}
+
+async function deleteEntireVaultRecord(recordId) {
+if (!confirm('Delete this entire invoice/PI/LR record from customer vault?')) return;
+try {
+await sbDelete('invoices_lr', `id=eq.${recordId}`);
+alert('Record deleted from customer vault.');
+loadAdminData();
+} catch (err) {
+alert('Delete error: ' + err.message);
+}
 }
 
 function openPiFeedbackModal(invId, label) {
-  document.getElementById('piFeedbackInvId').value = invId;
-  document.getElementById('piFeedbackDocInfo').textContent = `Document: ${label} • Firm: ${CURRENT_USER.company_name}`;
-  document.getElementById('piFeedbackChoice').value = 'OK';
-  document.getElementById('piFeedbackNote').value = 'PI is OK';
-  document.getElementById('piFeedbackModal').classList.remove('hidden');
+document.getElementById('piFeedbackInvId').value = invId;
+document.getElementById('piFeedbackDocInfo').textContent = `Document: ${label} • Firm: ${CURRENT_USER.company_name}`;
+document.getElementById('piFeedbackChoice').value = 'OK';
+document.getElementById('piFeedbackNote').value = 'PI is OK';
+document.getElementById('piFeedbackModal').classList.remove('hidden');
 }
 
 function closePiFeedbackModal() {
-  document.getElementById('piFeedbackModal').classList.add('hidden');
+document.getElementById('piFeedbackModal').classList.add('hidden');
 }
 
 function onPiFeedbackChoiceChange() {
-  const choice = document.getElementById('piFeedbackChoice').value;
-  const noteEl = document.getElementById('piFeedbackNote');
-  if (choice === 'OK' && (!noteEl.value.trim() || noteEl.value.startsWith('PI is OK'))) {
-    noteEl.value = 'PI is OK';
-  } else if (choice !== 'OK' && noteEl.value === 'PI is OK') {
-    noteEl.value = '';
-  }
+const choice = document.getElementById('piFeedbackChoice').value;
+const noteEl = document.getElementById('piFeedbackNote');
+if (choice === 'OK' && (!noteEl.value.trim() || noteEl.value.startsWith('PI is OK'))) {
+noteEl.value = 'PI is OK';
+} else if (choice !== 'OK' && noteEl.value === 'PI is OK') {
+noteEl.value = '';
+}
 }
 
 async function submitCustomerPiFeedback() {
-  const choice = document.getElementById('piFeedbackChoice').value;
-  const note = document.getElementById('piFeedbackNote').value.trim();
-  if (!note) { alert('Please enter your feedback or required changes.'); return; }
+const choice = document.getElementById('piFeedbackChoice').value;
+const note = document.getElementById('piFeedbackNote').value.trim();
+if (!note) { alert('Please enter your feedback or required changes.'); return; }
 
-  const btn = document.getElementById('submitPiFeedbackBtn');
-  btn.disabled = true; btn.textContent = 'Sending...';
-  try {
-    const msg = `${CURRENT_USER.company_name} (${CURRENT_USER.mobile}) PI Feedback [${choice}]: ${note}`;
-    await sbInsert('alerts', {
-      title: `PI Feedback (${choice}): ${CURRENT_USER.company_name}`,
-      message: msg,
-      target_state: 'ADMIN_ONLY',
-      target_category: 'ADMIN_ONLY',
-      target_customer_id: 'ADMIN_LOGIN_LOG',
-      offer_code: 'LOGIN_NEW'
-    });
-    alert('Feedback sent to GloveMeds Admin!');
-    closePiFeedbackModal();
-  } catch (err) {
-    alert('Error: ' + err.message);
-  }
-  btn.disabled = false; btn.textContent = 'Send Feedback to Admin';
+const btn = document.getElementById('submitPiFeedbackBtn');
+btn.disabled = true; btn.textContent = 'Sending...';
+try {
+const msg = `${CURRENT_USER.company_name} (${CURRENT_USER.mobile}) PI Feedback [${choice}]: ${note}`;
+await sbInsert('alerts', {
+title: `PI Feedback (${choice}): ${CURRENT_USER.company_name}`,
+message: msg,
+target_state: 'ADMIN_ONLY',
+target_category: 'ADMIN_ONLY',
+target_customer_id: 'ADMIN_LOGIN_LOG',
+offer_code: 'LOGIN_NEW'
+});
+alert('Feedback sent to GloveMeds Admin!');
+closePiFeedbackModal();
+} catch (err) {
+alert('Error: ' + err.message);
+}
+btn.disabled = false; btn.textContent = 'Send Feedback to Admin';
 }
 
 function logout() {
-  if (ADMIN_POLL_TIMER) clearInterval(ADMIN_POLL_TIMER);
-  CURRENT_USER = null; CART = [];
-  document.getElementById('appScreen').classList.add('hidden');
-  document.getElementById('customerView').classList.add('hidden');
-  document.getElementById('customerNav').classList.add('hidden');
-  document.getElementById('adminView').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
-  toggleAuthMode('login');
+if (ADMIN_POLL_TIMER) clearInterval(ADMIN_POLL_TIMER);
+CURRENT_USER = null; CART = [];
+document.getElementById('appScreen').classList.add('hidden');
+document.getElementById('customerView').classList.add('hidden');
+document.getElementById('customerNav').classList.add('hidden');
+document.getElementById('adminView').classList.add('hidden');
+document.getElementById('loginScreen').classList.remove('hidden');
+toggleAuthMode('login');
 }
 </script>
 </body>
