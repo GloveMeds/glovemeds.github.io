@@ -72,6 +72,13 @@
  .media-preview-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 8px; margin-top: 5px; font-size: 11px; }
  .media-preview-box img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid #e2e8f0; }
  .btn-clear-media { background: #fee2e2; color: #b91c1c; border: none; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; cursor: pointer; }
+ .pi-subtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+ .pi-tab-btn { padding: 8px 6px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 800; color: #1B3686; cursor: pointer; }
+ .pi-tab-btn.active { background: #1B3686; color: #fff; border-color: #1B3686; }
+ .pi-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; background: #fff; }
+ .pi-table th, .pi-table td { border: 1px solid #cbd5e1; padding: 6px 5px; text-align: left; }
+ .pi-table th { background: #EEF3FF; color: #1B3686; font-weight: 800; }
+ .pi-table td.num, .pi-table th.num { text-align: right; }
  </style>
 </head>
 <body>
@@ -233,6 +240,8 @@
  <span>Estimated Total:</span>
  <span id="cartTotal" style="color:#1B3686;">₹0</span>
  </div>
+ <label class="field-label" style="margin-top:10px;">Dispatch Remark / Special Note (Optional)</label>
+ <textarea id="cartDispatchRemark" rows="2" placeholder="Any particular note to remember while dispatching (e.g. transport instruction, packing note, delivery timing)..." class="input-box"></textarea>
  <button id="placeOrderBtn" type="button" onclick="submitOrder()" class="btn-primary">Confirm &amp; Send Order</button>
  </div>
  </section>
@@ -278,13 +287,32 @@
  <button type="button" onclick="switchAdminTab('Alerts')" id="admBtnAlerts" class="sub-tab-btn">Alerts</button>
  </div>
 
- <!-- ADMIN 1: ALL ORDERS -->
+ <!-- ADMIN 1: ALL ORDERS & AUTO PROFORMA INVOICE GENERATOR -->
  <div id="admTabOrders">
  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
  <strong style="font-size:15px;">Incoming Customer Orders</strong>
  <button type="button" onclick="loadAdminData()" class="btn-sm btn-tint">Refresh</button>
  </div>
  <div id="adminOrdersList"></div>
+
+ <div class="item-card" style="background:#EEF3FF; border-color:#c7d2fe; margin-top:16px;">
+ <strong style="font-size:14px; color:#1B3686; display:block; margin-bottom:8px;">Auto Proforma Invoice (PI) Builder from Order</strong>
+ <div class="pi-subtabs">
+ <button type="button" onclick="switchPiCompanyTab('MVA')" id="piTabBtnMVA" class="pi-tab-btn active">PI in MVA-5%</button>
+ <button type="button" onclick="switchPiCompanyTab('TM')" id="piTabBtnTM" class="pi-tab-btn">PI in TM-18%</button>
+ <button type="button" onclick="switchPiCompanyTab('SW')" id="piTabBtnSW" class="pi-tab-btn">PI in SW-18%</button>
+ </div>
+
+ <label class="field-label">Select Customer Order</label>
+ <select id="piSourceOrderId" onchange="renderAutoPiPreview()" class="input-box"></select>
+
+ <div id="autoPiCompanyNote" style="font-size:11px; color:#1e3a8a; font-weight:700; margin-top:8px;"></div>
+ <div id="autoPiPreviewBox" style="margin-top:10px; background:#fff; border-radius:12px; padding:10px; border:1px solid #cbd5e1; overflow-x:auto;"></div>
+ <div class="grid-2" style="margin-top:10px;">
+ <button type="button" onclick="copyAutoPiText()" class="btn-sm btn-tint" style="padding:9px; text-align:center;">Copy PI Summary</button>
+ <button type="button" onclick="printAutoPiSheet()" class="btn-sm" style="padding:9px; text-align:center;">Print / Save PI PDF</button>
+ </div>
+ </div>
  </div>
 
  <!-- ADMIN 2: PRODUCTS MANAGER -->
@@ -328,8 +356,14 @@
  <label class="field-label">Packing Option (Select or Type Custom Packing) *</label>
  <select id="prodPackingPreset" onchange="applyPackingPreset('prodPackingPreset', 'prodPackingCustom')" class="input-box">
  <option value="Box Range: 1 Carton = 20 Boxes">Box Range: 1 Carton = 20 Boxes</option>
- <option value="Mask Packing: 100 pc in 1 Handle Bag • 10,000 pc in 1 Master Gunny Bag">Mask Packing: 100 pc in 1 Handle Bag • 10,000 pc in 1 Master Gunny Bag</option>
- <option value="Loose Gloves Packing: Packed in Master Gunny Bag">Loose Gloves Packing: Packed in Master Gunny Bag</option>
+ <option value="Mask packing: 1 gunny = 10,000 pc">Mask packing: 1 gunny = 10,000 pc</option>
+ <option value="1 gunny = 5,000 pc loose">1 gunny = 5,000 pc loose</option>
+ <option value="1 gunny = 4,000 pc loose">1 gunny = 4,000 pc loose</option>
+ <option value="1 gunny = 40 pkt (4,000 pc)">1 gunny = 40 pkt (4,000 pc)</option>
+ <option value="1 gunny = 20 pkt (2,000 pc)">1 gunny = 20 pkt (2,000 pc)</option>
+ <option value="1 gunny = 10 pkt (1,000 pc)">1 gunny = 10 pkt (1,000 pc)</option>
+ <option value="1 carton = 20 pkt (2,000 pc)">1 carton = 20 pkt (2,000 pc)</option>
+ <option value="1 carton = 500 pairs loose">1 carton = 500 pairs loose</option>
  <option value="CUSTOM">Other / Custom Packing...</option>
  </select>
  <input id="prodPackingCustom" type="text" class="input-box hidden" style="margin-top:6px;" placeholder="Enter custom packing details..." />
@@ -414,8 +448,16 @@
  <label class="field-label">Select Customer</label>
  <select id="docCustomerId" onchange="autoFillCustomerTransport()" class="input-box"></select>
 
- <label class="field-label">Proforma Invoice PDF / Photo (Optional)</label>
- <input id="docProformaFile" type="file" accept=".pdf,image/*" class="input-box" />
+ <div class="grid-2">
+ <div>
+ <label class="field-label">Proforma Invoice Attachment 1 (PDF/JPEG)</label>
+ <input id="docProformaFile" type="file" accept=".pdf,image/jpeg,image/jpg,image/*" class="input-box" />
+ </div>
+ <div>
+ <label class="field-label">Proforma Invoice Attachment 2 (PDF/JPEG)</label>
+ <input id="docProformaFile2" type="file" accept=".pdf,image/jpeg,image/jpg,image/*" class="input-box" />
+ </div>
+ </div>
 
  <div class="grid-2">
  <div>
@@ -701,8 +743,14 @@
  <label class="field-label">Packing Option</label>
  <select id="editProdPackingPreset" onchange="applyPackingPreset('editProdPackingPreset', 'editProdPackingCustom')" class="input-box">
  <option value="Box Range: 1 Carton = 20 Boxes">Box Range: 1 Carton = 20 Boxes</option>
- <option value="Mask Packing: 100 pc in 1 Handle Bag • 10,000 pc in 1 Master Gunny Bag">Mask Packing: 100 pc in 1 Handle Bag • 10,000 pc in 1 Master Gunny Bag</option>
- <option value="Loose Gloves Packing: Packed in Master Gunny Bag">Loose Gloves Packing: Packed in Master Gunny Bag</option>
+ <option value="Mask packing: 1 gunny = 10,000 pc">Mask packing: 1 gunny = 10,000 pc</option>
+ <option value="1 gunny = 5,000 pc loose">1 gunny = 5,000 pc loose</option>
+ <option value="1 gunny = 4,000 pc loose">1 gunny = 4,000 pc loose</option>
+ <option value="1 gunny = 40 pkt (4,000 pc)">1 gunny = 40 pkt (4,000 pc)</option>
+ <option value="1 gunny = 20 pkt (2,000 pc)">1 gunny = 20 pkt (2,000 pc)</option>
+ <option value="1 gunny = 10 pkt (1,000 pc)">1 gunny = 10 pkt (1,000 pc)</option>
+ <option value="1 carton = 20 pkt (2,000 pc)">1 carton = 20 pkt (2,000 pc)</option>
+ <option value="1 carton = 500 pairs loose">1 carton = 500 pairs loose</option>
  <option value="CUSTOM">Other / Custom Packing...</option>
  </select>
  <input id="editProdPackingCustom" type="text" class="input-box hidden" style="margin-top:6px;" placeholder="Enter custom packing details..." />
@@ -833,6 +881,27 @@
  <input id="newPinInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter new 4-digit PIN" class="input-box" />
  <button type="button" onclick="saveNewPin()" class="btn-primary">Update PIN</button>
  <button type="button" onclick="document.getElementById('pinModal').classList.add('hidden')" class="btn-outline">Cancel</button>
+ </div>
+ </div>
+
+ <!-- CUSTOMER PROFORMA INVOICE (PI) FEEDBACK MODAL -->
+ <div id="piFeedbackModal" class="modal-bg hidden" onclick="if(event.target===this) closePiFeedbackModal()">
+ <div class="modal-card">
+ <strong style="color:#1B3686; font-size:16px; display:block;">Proforma Invoice (PI) Confirmation &amp; Feedback</strong>
+ <p id="piFeedbackDocInfo" style="font-size:12px; color:#475569; margin-top:4px;"></p>
+ <input type="hidden" id="piFeedbackInvId" />
+ <label class="field-label">Select Status</label>
+ <select id="piFeedbackChoice" onchange="onPiFeedbackChoiceChange()" class="input-box">
+ <option value="OK">PI is OK — Approved</option>
+ <option value="Change in Qty">Need Change in Qty</option>
+ <option value="Change in Rate">Need Change in Rate</option>
+ <option value="Change in Size">Need Change in Size</option>
+ <option value="Other Changes">Other Changes (Qty / Rate / Size)</option>
+ </select>
+ <label class="field-label">Feedback / Change Details</label>
+ <textarea id="piFeedbackNote" rows="3" placeholder="e.g. PI is OK, please dispatch OR change Medium qty from 10 to 15..." class="input-box"></textarea>
+ <button id="submitPiFeedbackBtn" type="button" onclick="submitCustomerPiFeedback()" class="btn-primary">Send Feedback to Admin</button>
+ <button type="button" onclick="closePiFeedbackModal()" class="btn-outline">Close</button>
  </div>
  </div>
 
@@ -1326,12 +1395,38 @@
  return text.includes('mask');
  }
 
- function isCartonBoxMultiplier(p, isBoxRange) {
- if (!isBoxRange) return false;
- if (isMaskProduct(p)) return false;
+ function getPackingUnitConfig(p, isBoxRange) {
  const pack = String(p.packing_details || '').toLowerCase();
- if (pack.includes('gunny') || pack.includes('handle bag')) return false;
- return true;
+ if (pack.includes('10,000') || pack.includes('10000')) {
+ return { multiplier: 10000, unitLabel: 'pc', containerName: 'Gunny' };
+ }
+ if (pack.includes('5,000') || pack.includes('5000')) {
+ return { multiplier: 5000, unitLabel: 'pc', containerName: 'Gunny' };
+ }
+ if (pack.includes('4,000') || pack.includes('4000')) {
+ return { multiplier: 4000, unitLabel: 'pc', containerName: 'Gunny' };
+ }
+ if (pack.includes('2,000') || pack.includes('2000')) {
+ const cName = pack.includes('carton') ? 'Carton' : 'Gunny';
+ return { multiplier: 2000, unitLabel: 'pc', containerName: cName };
+ }
+ if (pack.includes('1,000') || pack.includes('1000')) {
+ return { multiplier: 1000, unitLabel: 'pc', containerName: 'Gunny' };
+ }
+ if (pack.includes('500 pairs')) {
+ return { multiplier: 500, unitLabel: 'pairs', containerName: 'Carton' };
+ }
+ if (isBoxRange && !isMaskProduct(p) && !pack.includes('gunny') && !pack.includes('handle bag')) {
+ return { multiplier: 20, unitLabel: 'Boxes', containerName: 'Carton' };
+ }
+ if (isMaskProduct(p)) {
+ return { multiplier: 10000, unitLabel: 'pc', containerName: 'Gunny' };
+ }
+ return { multiplier: 1, unitLabel: 'Unit', containerName: 'Unit' };
+ }
+
+ function isCartonBoxMultiplier(p, isBoxRange) {
+ return getPackingUnitConfig(p, isBoxRange).multiplier > 1;
  }
 
  function getDefaultBelowOrderText(p, isBoxRange) {
@@ -1339,16 +1434,15 @@
  return p.packing_details.trim();
  }
  if (isMaskProduct(p)) {
- return 'Gunny Bag (100 pc in 1 Handle Bag • 10,000 pc in 1 Master Gunny Bag)';
+ return 'Mask packing: 1 gunny = 10,000 pc';
  }
- return isBoxRange ? '1 Carton = 20 Boxes' : 'Master Gunny Bag';
+ return isBoxRange ? 'Box Range: 1 Carton = 20 Boxes' : 'Master Gunny Bag';
  }
 
  function buildProductCardHtml(p, isBoxRange) {
  const info = getCustomerRateInfo(p);
  const sizes = getProductSizes(p);
  const gstPct = p.gst_percent || 5;
- const useCartonCalc = isCartonBoxMultiplier(p, isBoxRange);
  const belowOrderPacking = getDefaultBelowOrderText(p, isBoxRange);
 
  const priceDisplay = info.hasCustomRate
@@ -1356,7 +1450,7 @@
  : `<strong style="color:#1B3686; font-size:15px;">MRP: ₹${info.mrp}</strong> <span style="font-size:10px; font-weight:700; color:#475569;">+ ${gstPct}% GST</span>`;
 
  const helperText = `<div id="calc_${p.product_id}" class="pack-tag" style="display:block; margin-top:7px;">${belowOrderPacking}</div>`;
- const onInputAttr = `oninput="updateBoxCalc('${p.product_id}', ${useCartonCalc})"`;
+ const onInputAttr = `oninput="updateBoxCalc('${p.product_id}', ${isBoxRange})"`;
 
  const frontUrl = p.image_url || 'https://placehold.co/120x120/EEF3FF/1B3686?text=GloveMeds';
  const extraThumbs = (p.image_back_url || p.image_extra_url) ? `
@@ -1401,32 +1495,35 @@
  <div>${priceDisplay}</div>
  <div style="display:flex; gap:6px;">
  ${p.video_url ? `<a href="${p.video_url}" target="_blank" class="btn-sm btn-tint">Video</a>` : ''}
- <button type="button" onclick="addProductSizes('${p.product_id}', ${useCartonCalc})" class="btn-sm">+ Add</button>
+ <button type="button" onclick="addProductSizes('${p.product_id}', ${isBoxRange})" class="btn-sm">+ Add</button>
  </div>
  </div>
  </div>`;
  }
 
- function updateBoxCalc(pid, useCartonCalc) {
+ function updateBoxCalc(pid, isBoxRange) {
  const prod = PRODUCTS.find(p => p.product_id === pid);
  if (!prod) return;
  const sizes = getProductSizes(prod);
- let totalUnits = 0;
+ const cfg = getPackingUnitConfig(prod, isBoxRange);
+ const rate = getCustomerRateInfo(prod).rate;
+ let totalContainers = 0;
  sizes.forEach(sz => {
  const elInput = document.getElementById(`qty_${pid}_${sizeKey(sz)}`);
- if (elInput) totalUnits += parseInt(elInput.value, 10) || 0;
+ if (elInput) totalContainers += parseInt(elInput.value, 10) || 0;
  });
  const el = document.getElementById(`calc_${pid}`);
  if (!el) return;
- const basePacking = getDefaultBelowOrderText(prod, useCartonCalc);
- if (totalUnits <= 0) {
+ const basePacking = getDefaultBelowOrderText(prod, isBoxRange);
+ if (totalContainers <= 0) {
  el.textContent = basePacking;
- } else if (useCartonCalc) {
- el.textContent = `${basePacking} • Selected: ${totalUnits} Carton(s) × 20 = ${totalUnits * 20} Boxes`;
- } else if (isMaskProduct(prod)) {
- el.textContent = `${basePacking} • Selected: ${totalUnits} Gunny Bag(s)`;
+ } else if (cfg.multiplier > 1) {
+ const totalQty = totalContainers * cfg.multiplier;
+ const estAmt = totalQty * rate;
+ el.textContent = `${basePacking} • ${totalContainers} ${cfg.containerName}(s) × ${cfg.multiplier.toLocaleString('en-IN')} = ${totalQty.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
  } else {
- el.textContent = `${basePacking} • Selected: ${totalUnits} Unit(s)`;
+ const estAmt = totalContainers * rate;
+ el.textContent = `${basePacking} • Selected: ${totalContainers.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
  }
  }
 
@@ -1505,11 +1602,12 @@
  : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Loose Gloves / Masks.</p>';
  }
 
- function addProductSizes(pid, useCartonCalc) {
+ function addProductSizes(pid, isBoxRange) {
  const prod = PRODUCTS.find(p => p.product_id === pid);
  if (!prod) return;
  const info = getCustomerRateInfo(prod);
  const sizes = getProductSizes(prod);
+ const cfg = getPackingUnitConfig(prod, isBoxRange);
  const isMask = isMaskProduct(prod);
  let added = false;
  let addedParts = [];
@@ -1520,17 +1618,22 @@
  const rawQty = parseInt(input.value, 10) || 0;
  if (rawQty > 0) {
  added = true;
- const actualQty = useCartonCalc ? rawQty * 20 : rawQty;
- const unitName = useCartonCalc ? `${rawQty} Carton (${actualQty} Boxes)` : (isMask ? `${rawQty} Gunny Bag` : `${rawQty} Bag/Loose`);
+ const actualQty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
+ const unitName = cfg.multiplier > 1
+ ? `${rawQty} ${cfg.containerName} (${actualQty.toLocaleString('en-IN')} ${cfg.unitLabel})`
+ : `${rawQty.toLocaleString('en-IN')} ${cfg.unitLabel}`;
  addedParts.push(`${sz}: ${unitName}`);
- const existing = CART.find(item => item.pid === pid && item.size === sz && item.isBoxRange === useCartonCalc);
+ const existing = CART.find(item => item.pid === pid && item.size === sz && item.unitLabel === cfg.unitLabel && item.multiplier === cfg.multiplier);
  if (existing) {
  existing.rawQty += rawQty;
  existing.qty += actualQty;
+ existing.price = info.rate;
+ existing.hasCustomRate = info.hasCustomRate;
  } else {
  CART.push({
  pid, name: prod.name, size: sz, rawQty, qty: actualQty,
- isBoxRange: useCartonCalc, isMask, price: info.rate, hasCustomRate: info.hasCustomRate
+ multiplier: cfg.multiplier, unitLabel: cfg.unitLabel, containerName: cfg.containerName,
+ isBoxRange: cfg.multiplier > 1, isMask, price: info.rate, hasCustomRate: info.hasCustomRate
  });
  }
  input.value = '';
@@ -1538,7 +1641,7 @@
  });
 
  if (!added) { alert('Enter quantity in an available size first.'); return; }
- updateBoxCalc(pid, useCartonCalc);
+ updateBoxCalc(pid, isBoxRange);
  renderCart();
 
  document.getElementById('cartConfirmDetail').textContent = `${prod.name} (${addedParts.join(', ')})`;
@@ -1550,6 +1653,15 @@
  }
 
  function removeCartItem(i) { CART.splice(i, 1); renderCart(); }
+
+ function formatCartLineDetail(item) {
+ const uLbl = item.unitLabel || (item.isBoxRange ? 'Boxes' : (item.isMask ? 'Gunny Bag' : 'Bag/Loose'));
+ const cName = item.containerName || 'Carton';
+ if (item.multiplier && item.multiplier > 1) {
+ return `${item.rawQty} ${cName} (${item.qty.toLocaleString('en-IN')} ${uLbl})`;
+ }
+ return `${item.qty.toLocaleString('en-IN')} ${uLbl}`;
+ }
 
  function renderCart() {
  document.getElementById('cartBadge').textContent = CART.reduce((s, x) => s + x.qty, 0);
@@ -1564,18 +1676,18 @@
  box.innerHTML = CART.map((item, idx) => {
  const lineTotal = item.price * item.qty;
  total += lineTotal;
- const qtyLabel = item.isBoxRange ? `${item.rawQty} Carton = ${item.qty} Boxes` : (item.isMask ? `${item.qty} Gunny Bag` : `${item.qty} Bag/Loose`);
+ const qtyLabel = formatCartLineDetail(item);
  const priceLabel = item.hasCustomRate ? `₹${item.price}` : `MRP ₹${item.price}`;
  return `
  <div class="item-card" style="display:flex; justify-content:space-between; align-items:center;">
  <div>
  <strong style="font-size:13px;">${item.name} [${item.size}]</strong>
- <div style="font-size:12px; color:#64748b;">${qtyLabel} × ${priceLabel} = <b>₹${lineTotal}</b></div>
+ <div style="font-size:12px; color:#64748b;">${qtyLabel} × ${priceLabel} = <b>₹${lineTotal.toLocaleString('en-IN')}</b></div>
  </div>
  <button type="button" onclick="removeCartItem(${idx})" class="btn-sm btn-tint" style="color:#dc2626;">Remove</button>
  </div>`;
  }).join('');
- document.getElementById('cartTotal').textContent = '₹' + total;
+ document.getElementById('cartTotal').textContent = '₹' + total.toLocaleString('en-IN');
  summary.classList.remove('hidden');
  }
 
@@ -1584,9 +1696,10 @@
  let total = 0;
  const lines = CART.map(item => {
  total += item.price * item.qty;
- const detail = item.isBoxRange ? `${item.rawQty} Carton (${item.qty} Boxes)` : (item.isMask ? `${item.qty} Gunny Bag` : `${item.qty} Bag/Loose`);
- return `${item.name} [${item.size}: ${detail}]`;
+ return `${item.name} [${item.size}: ${formatCartLineDetail(item)}]`;
  });
+ const remarkVal = (document.getElementById('cartDispatchRemark')?.value || '').trim();
+ const summaryText = remarkVal ? `${lines.join(', ')} | Dispatch Remark: ${remarkVal}` : lines.join(', ');
  const orderId = 'GM-' + Math.floor(100000 + Math.random() * 900000);
  const btn = document.getElementById('placeOrderBtn');
  btn.disabled = true; btn.textContent = 'Sending Order...';
@@ -1597,12 +1710,13 @@
  customer_id: CURRENT_USER.customer_id,
  company_name: CURRENT_USER.company_name + (CURRENT_USER.city ? ` (${CURRENT_USER.city})` : ''),
  customer_type: CURRENT_USER.category,
- items_summary: lines.join(', '),
+ items_summary: summaryText,
  total_amount: total,
  status: CURRENT_USER.category === 'Retailer' ? 'Route to Area Distributor' : 'Pending Dispatch',
  admin_seen: false
  });
  btn.disabled = false; btn.textContent = 'Confirm & Send Order';
+ if (document.getElementById('cartDispatchRemark')) document.getElementById('cartDispatchRemark').value = '';
  alert('Order Confirmed! ID: ' + orderId);
  CART = []; renderCart(); loadCustomerData(); switchTab('Orders');
  } catch (err) {
@@ -1626,9 +1740,11 @@
  </div>
  <p style="font-size:12px; color:#475569; margin:6px 0;">Amount: <b>₹${inv.amount || 0}</b> (${inv.credit_days === 'Advance' ? 'Advance' : (inv.credit_days || 15) + ' Days'}) • Transport: <b>${inv.transporter || 'N/A'}</b></p>
  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
- ${inv.proforma_pdf_url ? `<a href="${inv.proforma_pdf_url}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View Proforma</a>` : ''}
+ ${inv.proforma_pdf_url ? `<a href="${inv.proforma_pdf_url}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 1</a>` : ''}
+ ${inv.proforma_pdf_url_2 ? `<a href="${inv.proforma_pdf_url_2}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 2</a>` : ''}
  ${inv.invoice_pdf_url ? `<a href="${inv.invoice_pdf_url}" target="_blank" class="btn-sm" style="flex:1; text-align:center;">View GST Invoice</a>` : ''}
  ${inv.lr_copy_url ? `<a href="${inv.lr_copy_url}" target="_blank" class="btn-sm btn-tint" style="flex:1; text-align:center;">View LR / Docket</a>` : ''}
+ ${(inv.proforma_pdf_url || inv.proforma_pdf_url_2) ? `<button type="button" onclick="openPiFeedbackModal('${inv.id}', '${(inv.invoice_no || 'Proforma Invoice').replace(/'/g, "\\'")}')" class="btn-sm btn-green" style="flex:1; text-align:center;">PI Feedback</button>` : ''}
  </div>
  </div>`;
  }).join('');
@@ -1889,6 +2005,8 @@
  document.getElementById('handoverToPartner').innerHTML = partnerOnlyOpts;
  renderPartnerRetailerList();
 
+ populatePiOrderDropdown();
+ renderAutoPiPreview();
  renderAdminCustomersList();
  renderAdminPayments();
  }
@@ -2642,8 +2760,9 @@
  const btn = document.getElementById('uploadDocBtn');
  btn.disabled = true; btn.textContent = 'Uploading & Notifying...';
  try {
- const [proformaUrl, invUrl, lrUrl] = await Promise.all([
- uploadFileRest('docProformaFile', 'PI'),
+ const [proformaUrl, proformaUrl2, invUrl, lrUrl] = await Promise.all([
+ uploadFileRest('docProformaFile', 'PI1'),
+ uploadFileRest('docProformaFile2', 'PI2'),
  uploadFileRest('docInvoiceFile', 'INV'),
  uploadFileRest('docLrFile', 'LR')
  ]);
@@ -2658,13 +2777,15 @@
  credit_days: document.getElementById('docCreditDays').value,
  payment_status: 'Unpaid',
  proforma_pdf_url: proformaUrl,
+ proforma_pdf_url_2: proformaUrl2,
  invoice_pdf_url: invUrl,
  transporter,
  lr_copy_url: lrUrl
  });
 
+ const hasPi = !!(proformaUrl || proformaUrl2);
  const docTypes = [
- proformaUrl ? 'Proforma Invoice' : '',
+ hasPi ? `Proforma Invoice (${proformaUrl && proformaUrl2 ? '2 files' : '1 file'})` : '',
  invUrl ? `GST Invoice${invoice_no ? ' #' + invoice_no : ''}` : '',
  lrUrl ? `Transport Docket${transporter ? ' (' + transporter + ')' : ''}` : ''
  ].filter(Boolean);
@@ -2672,7 +2793,9 @@
 
  await sbInsert('alerts', {
  title: `New Document Uploaded: ${docSummary}`,
- message: `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''} in your Invoices/LR tab.`,
+ message: hasPi
+ ? `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''}. Please check & tap "PI Feedback" in Invoices/LR to confirm OK or request Qty/Rate/Size changes.`
+ : `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''} in your Invoices/LR tab.`,
  target_state: 'All',
  target_category: 'All',
  target_customer_id: customer_id,
@@ -2680,7 +2803,7 @@
  });
 
  alert('Document uploaded & notification sent to customer!');
- ['docProformaFile', 'docInvoiceNo', 'docAmount', 'docInvoiceFile', 'docTransporter', 'docLrFile'].forEach(id => document.getElementById(id).value = '');
+ ['docProformaFile', 'docProformaFile2', 'docInvoiceNo', 'docAmount', 'docInvoiceFile', 'docTransporter', 'docLrFile'].forEach(id => document.getElementById(id).value = '');
  loadAdminData();
  } catch (err) { alert('Upload error: ' + err.message); }
  btn.disabled = false; btn.textContent = 'Upload to Customer Vault & Notify';
@@ -2749,6 +2872,243 @@
  function openQrModal() {
  document.getElementById('qrModal').classList.remove('hidden');
  document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1B3686&data=' + encodeURIComponent(window.location.origin + window.location.pathname);
+ }
+
+ let ACTIVE_PI_COMPANY = 'MVA';
+
+ function switchPiCompanyTab(code) {
+ ACTIVE_PI_COMPANY = code;
+ ['MVA', 'TM', 'SW'].forEach(c => {
+ const btn = document.getElementById('piTabBtn' + c);
+ if (btn) btn.classList.toggle('active', c === code);
+ });
+ renderAutoPiPreview();
+ }
+
+ function populatePiOrderDropdown() {
+ const sel = document.getElementById('piSourceOrderId');
+ if (!sel) return;
+ const prev = sel.value;
+ if (!ADMIN_ORDERS.length) {
+ sel.innerHTML = '<option value="">No orders available</option>';
+ return;
+ }
+ sel.innerHTML = ADMIN_ORDERS.map(o => `<option value="${o.order_id}">${o.order_id} — ${o.company_name} (₹${o.total_amount})</option>`).join('');
+ if (prev && ADMIN_ORDERS.some(o => o.order_id === prev)) sel.value = prev;
+ }
+
+ function getPiCompanyHeaderInfo(code) {
+ if (code === 'TM') {
+ return {
+ fromCompany: 'Toonbrands',
+ gstLabel: '18% GST',
+ ruleText: '18% GST • All products made in Toonbrands company'
+ };
+ }
+ if (code === 'SW') {
+ return {
+ fromCompany: 'Superwork',
+ gstLabel: '18% GST',
+ ruleText: '18% GST • Superwork company'
+ };
+ }
+ return {
+ fromCompany: 'MVA Healthcare',
+ gstLabel: '5% GST',
+ ruleText: '5% GST • All products made in MVA Healthcare company'
+ };
+ }
+
+ function parseOrderLinesForPi(orderObj, companyCode) {
+ const info = getPiCompanyHeaderInfo(companyCode);
+ const rawSummary = String(orderObj.items_summary || '');
+ const cleanSummary = rawSummary.split(' | Dispatch Remark:')[0];
+ const regex = /([^,\[\]]+?)\s*\[([^:\]]+):\s*(\d+)\s*([^\]]+)\]/g;
+ const rows = [];
+ let match;
+
+ while ((match = regex.exec(cleanSummary)) !== null) {
+ const prodName = match[1].trim();
+ const sizeStr = match[2].trim();
+ const rawQty = parseInt(match[3], 10) || 0;
+ const unitDesc = match[4].trim();
+
+ const prod = PRODUCTS.find(p => String(p.name || '').trim().toLowerCase() === prodName.toLowerCase());
+ const custRate = ADMIN_RATES.find(r => r.customer_id === orderObj.customer_id && prod && r.product_id === prod.product_id);
+ const rate = custRate ? Number(custRate.custom_price) : (prod ? (Number(prod.retailer_price) || 0) : 0);
+
+ const cfg = prod ? getPackingUnitConfig(prod, (prod.range_type || 'Box Range') === 'Box Range') : { multiplier: 1, unitLabel: 'Unit' };
+ const qty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
+ const amount = qty * rate;
+ const gstRate = prod && prod.gst_percent ? Number(prod.gst_percent) : (companyCode === 'MVA' ? 5 : 18);
+ const gstAmt = (amount * gstRate) / 100;
+ const finalAmt = amount + gstAmt;
+
+ rows.push({
+ sr: rows.length + 1,
+ itemText: `${prodName} (${sizeStr}-${unitDesc})`,
+ qty,
+ rate,
+ amount,
+ gstRate,
+ finalAmt
+ });
+ }
+
+ if (!rows.length && cleanSummary) {
+ const fallbackAmt = Number(orderObj.total_amount) || 0;
+ const gstRate = companyCode === 'MVA' ? 5 : 18;
+ const gstAmt = (fallbackAmt * gstRate) / 100;
+ rows.push({
+ sr: 1,
+ itemText: cleanSummary,
+ qty: 1,
+ rate: fallbackAmt,
+ amount: fallbackAmt,
+ gstRate,
+ finalAmt: fallbackAmt + gstAmt
+ });
+ }
+
+ return { info, rows };
+ }
+
+ function renderAutoPiPreview() {
+ const box = document.getElementById('autoPiPreviewBox');
+ const noteEl = document.getElementById('autoPiCompanyNote');
+ const orderId = document.getElementById('piSourceOrderId')?.value;
+ if (!box) return;
+
+ const compInfo = getPiCompanyHeaderInfo(ACTIVE_PI_COMPANY);
+ if (noteEl) noteEl.textContent = compInfo.ruleText;
+
+ const ord = ADMIN_ORDERS.find(o => o.order_id === orderId);
+ if (!ord) {
+ box.innerHTML = '<div style="font-size:12px; color:#64748b; text-align:center; padding:12px;">Select an order above to generate Proforma Invoice.</div>';
+ return;
+ }
+
+ const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === ord.customer_id);
+ const toCustomerName = custObj ? custObj.company_name : ord.company_name;
+ const { rows } = parseOrderLinesForPi(ord, ACTIVE_PI_COMPANY);
+
+ let subTotal = 0;
+ let totalGst = 0;
+ let grandTotal = 0;
+
+ const bodyHtml = rows.map(r => {
+ const lineGst = r.finalAmt - r.amount;
+ subTotal += r.amount;
+ totalGst += lineGst;
+ grandTotal += r.finalAmt;
+ return `
+ <tr>
+ <td>${r.sr}</td>
+ <td>${r.itemText}</td>
+ <td class="num">${r.qty.toLocaleString('en-IN')}</td>
+ <td class="num">₹${r.rate}</td>
+ <td class="num">₹${r.amount.toLocaleString('en-IN')}</td>
+ <td class="num">${r.gstRate}% (₹${lineGst.toFixed(2)})</td>
+ <td class="num"><b>₹${r.finalAmt.toFixed(2)}</b></td>
+ </tr>`;
+ }).join('');
+
+ box.innerHTML = `
+ <div id="printablePiArea">
+ <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #1B3686; padding-bottom:8px; margin-bottom:8px;">
+ <div>
+ <strong style="font-size:14px; color:#1B3686;">PROFORMA INVOICE</strong>
+ <div style="font-size:12px; font-weight:700; color:#1e293b; margin-top:2px;">From: ${compInfo.fromCompany}</div>
+ <div style="font-size:12px; font-weight:700; color:#1e293b;">To: ${toCustomerName}</div>
+ </div>
+ <div style="text-align:right; font-size:11px; color:#475569;">
+ <div>Order: <b>${ord.order_id}</b></div>
+ <div>Date: ${new Date().toLocaleDateString('en-IN')}</div>
+ </div>
+ </div>
+ <table class="pi-table">
+ <thead>
+ <tr>
+ <th>Sr. No.</th>
+ <th>Product name (size-qty)</th>
+ <th class="num">Qty</th>
+ <th class="num">Rate</th>
+ <th class="num">Amount</th>
+ <th class="num">GST</th>
+ <th class="num">Final amt with GST</th>
+ </tr>
+ </thead>
+ <tbody>${bodyHtml}</tbody>
+ </table>
+ <div style="margin-top:8px; text-align:right; font-size:12px; line-height:1.6;">
+ <div>Taxable Amount: <b>₹${subTotal.toLocaleString('en-IN')}</b></div>
+ <div>Total GST: <b>₹${totalGst.toFixed(2)}</b></div>
+ <div style="font-size:14px; color:#1B3686;">Final Amount with GST: <b>₹${grandTotal.toFixed(2)}</b></div>
+ </div>
+ </div>`;
+ }
+
+ function copyAutoPiText() {
+ const area = document.getElementById('printablePiArea');
+ if (!area) return;
+ navigator.clipboard.writeText(area.innerText);
+ alert('Proforma Invoice summary copied!');
+ }
+
+ function printAutoPiSheet() {
+ const area = document.getElementById('printablePiArea');
+ if (!area) return;
+ const w = window.open('', '_blank');
+ w.document.write(`<html><head><title>Proforma Invoice</title><style>body{font-family:sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:6px;font-size:12px;}th{background:#EEF3FF;color:#1B3686;}</style></head><body>${area.innerHTML}</body></html>`);
+ w.document.close();
+ w.print();
+ }
+
+ function openPiFeedbackModal(invId, label) {
+ document.getElementById('piFeedbackInvId').value = invId;
+ document.getElementById('piFeedbackDocInfo').textContent = `Document: ${label} • Firm: ${CURRENT_USER.company_name}`;
+ document.getElementById('piFeedbackChoice').value = 'OK';
+ document.getElementById('piFeedbackNote').value = 'PI is OK';
+ document.getElementById('piFeedbackModal').classList.remove('hidden');
+ }
+
+ function closePiFeedbackModal() {
+ document.getElementById('piFeedbackModal').classList.add('hidden');
+ }
+
+ function onPiFeedbackChoiceChange() {
+ const choice = document.getElementById('piFeedbackChoice').value;
+ const noteEl = document.getElementById('piFeedbackNote');
+ if (choice === 'OK' && (!noteEl.value.trim() || noteEl.value.startsWith('PI is OK'))) {
+ noteEl.value = 'PI is OK';
+ } else if (choice !== 'OK' && noteEl.value === 'PI is OK') {
+ noteEl.value = '';
+ }
+ }
+
+ async function submitCustomerPiFeedback() {
+ const choice = document.getElementById('piFeedbackChoice').value;
+ const note = document.getElementById('piFeedbackNote').value.trim();
+ if (!note) { alert('Please enter your feedback or required changes.'); return; }
+
+ const btn = document.getElementById('submitPiFeedbackBtn');
+ btn.disabled = true; btn.textContent = 'Sending...';
+ try {
+ const msg = `${CURRENT_USER.company_name} (${CURRENT_USER.mobile}) PI Feedback [${choice}]: ${note}`;
+ await sbInsert('alerts', {
+ title: `PI Feedback (${choice}): ${CURRENT_USER.company_name}`,
+ message: msg,
+ target_state: 'ADMIN_ONLY',
+ target_category: 'ADMIN_ONLY',
+ target_customer_id: 'ADMIN_LOGIN_LOG',
+ offer_code: 'LOGIN_NEW'
+ });
+ alert('Feedback sent to GloveMeds Admin!');
+ closePiFeedbackModal();
+ } catch (err) {
+ alert('Error: ' + err.message);
+ }
+ btn.disabled = false; btn.textContent = 'Send Feedback to Admin';
  }
 
  function logout() {
