@@ -188,27 +188,18 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <!-- CUSTOMER CATALOGUE QUICK SEARCH, SORT & CATEGORY FILTER -->
 <div id="custCatalogueFilterBar" class="item-card" style="padding:10px 12px; margin-bottom:12px; background:#fff;">
 <div style="display:flex; gap:6px; align-items:center;">
-<input id="custProdSearch" type="text" oninput="renderProducts()" placeholder="Search Latex, Nitrile, Surgical, Mask..." class="input-box" style="padding:8px 10px; font-size:13px;" />
-<select id="custProdSort" onchange="renderProducts()" class="input-box" style="padding:8px 6px; font-size:11px; font-weight:700; width:auto;">
-<option value="default">Sort: Newest</option>
-<option value="box_first">Sort: Box Range</option>
-<option value="loose_first">Sort: Loose Gloves</option>
-<option value="az">Name: A → Z</option>
-<option value="za">Name: Z → A</option>
-<option value="price_asc">Rate: Low → High</option>
-<option value="price_desc">Rate: High → Low</option>
-</select>
-<button type="button" onclick="clearCustomerProductFilter()" class="btn-sm btn-tint" style="padding:8px 10px;">Clear</button>
+<input id="custProdSearch" type="text" oninput="renderProducts()" placeholder="Search Latex, Nitrile, Surgical, Mask..." class="input-box" style="flex:1; padding:9px 12px; font-size:14px;" />
+<button type="button" onclick="clearCustomerProductFilter()" class="btn-sm btn-tint" style="padding:9px 12px; white-space:nowrap;">Clear</button>
 </div>
 <div id="custCategoryPills" class="filter-pills" style="margin-top:8px; margin-bottom:0;"></div>
 </div>
 
-<!-- TAB 1: BOX RANGE -->
+<!-- TAB 1: BOX -->
 <section id="tabBoxRange">
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
 <div>
-<strong style="font-size:15px;">Box Range</strong>
-<span style="display:block; font-size:11px; color:#64748b;">1 Carton = 20 Boxes per size (Tap image to zoom)</span>
+<strong style="font-size:15px;">Box</strong>
+<span style="display:block; font-size:11px; color:#64748b;">1 Carton = 20 Boxes per size • Tap photo to zoom</span>
 </div>
 <label style="font-size:12px; font-weight:700; color:#1B3686; cursor:pointer;">
 <input type="checkbox" id="newOnlyBoxFilter" onchange="renderProducts()" /> New Arrivals
@@ -217,12 +208,12 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <div id="boxProductList"></div>
 </section>
 
-<!-- TAB 2: LOOSE GLOVES & MASKS -->
+<!-- TAB 2: LOOSE -->
 <section id="tabLooseGloves" class="hidden">
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
 <div>
-<strong style="font-size:15px;">Loose Gloves &amp; Masks</strong>
-<span style="display:block; font-size:11px; color:#64748b;">Order by Handle Bag / Gunny Bag / Packs per size</span>
+<strong style="font-size:15px;">Loose</strong>
+<span style="display:block; font-size:11px; color:#64748b;">Gunny / Bag / Carton per size • Tap photo to zoom</span>
 </div>
 <label style="font-size:12px; font-weight:700; color:#1B3686; cursor:pointer;">
 <input type="checkbox" id="newOnlyLooseFilter" onchange="renderProducts()" /> New Arrivals
@@ -327,8 +318,8 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <div>
 <label class="field-label">Section *</label>
 <select id="prodRangeType" class="input-box">
-<option value="Box Range">Box Range (20 Box Carton)</option>
-<option value="Loose Gloves">Loose Gloves / Masks (Gunny / Bag)</option>
+<option value="Box Range">Box (20 Box Carton)</option>
+<option value="Loose Gloves">Loose (Gunny / Bag)</option>
 </select>
 </div>
 <div>
@@ -356,14 +347,15 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <!-- PACKING OPTION FOR MASKS, LOOSE GLOVES (GUNNY), & BOX RANGE -->
 <label class="field-label">Packing Option (Select or Type Custom Packing) *</label>
 <select id="prodPackingPreset" onchange="applyPackingPreset('prodPackingPreset', 'prodPackingCustom')" class="input-box">
-<option value="Box Range: 1 Carton = 20 Boxes">Box Range: 1 Carton = 20 Boxes</option>
-<option value="Mask packing: 1 gunny = 10,000 pc">Mask packing: 1 gunny = 10,000 pc</option>
+<option value="1 Carton = 20 Boxes">1 Carton = 20 Boxes</option>
+<option value="1 gunny = 10,000 pc">1 gunny = 10,000 pc</option>
 <option value="1 gunny = 5,000 pc loose">1 gunny = 5,000 pc loose</option>
 <option value="1 gunny = 4,000 pc loose">1 gunny = 4,000 pc loose</option>
 <option value="1 gunny = 40 pkt (4,000 pc)">1 gunny = 40 pkt (4,000 pc)</option>
 <option value="1 gunny = 20 pkt (2,000 pc)">1 gunny = 20 pkt (2,000 pc)</option>
 <option value="1 gunny = 10 pkt (1,000 pc)">1 gunny = 10 pkt (1,000 pc)</option>
 <option value="1 carton = 20 pkt (2,000 pc)">1 carton = 20 pkt (2,000 pc)</option>
+<option value="1 carton = 500 pair (50 pair in 1 inner)">1 carton = 500 pair (50 pair in 1 inner)</option>
 <option value="1 carton = 500 pairs loose">1 carton = 500 pairs loose</option>
 <option value="CUSTOM">Other / Custom Packing...</option>
 </select>
@@ -687,8 +679,8 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- 5-TAB BOTTOM NAVIGATION -->
 <nav id="customerNav" class="hidden">
-<button type="button" onclick="switchTab('BoxRange')" id="navBoxRange" class="active">Box Range</button>
-<button type="button" onclick="switchTab('LooseGloves')" id="navLooseGloves">Loose / Masks</button>
+<button type="button" onclick="switchTab('BoxRange')" id="navBoxRange" class="active">Box</button>
+<button type="button" onclick="switchTab('LooseGloves')" id="navLooseGloves">Loose</button>
 <button type="button" onclick="switchTab('Cart')" id="navCart">Cart (<span id="cartBadge">0</span>)</button>
 <button type="button" onclick="switchTab('Invoices')" id="navInvoices">Invoices/LR</button>
 <button type="button" onclick="switchTab('Orders')" id="navOrders">Orders</button>
@@ -760,8 +752,8 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <div>
 <label class="field-label">Section</label>
 <select id="editProdRangeType" class="input-box">
-<option value="Box Range">Box Range (20 Box Carton)</option>
-<option value="Loose Gloves">Loose Gloves / Masks (Gunny / Bag)</option>
+<option value="Box Range">Box (20 Box Carton)</option>
+<option value="Loose Gloves">Loose (Gunny / Bag)</option>
 </select>
 </div>
 <div>
@@ -788,14 +780,15 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <label class="field-label">Packing Option</label>
 <select id="editProdPackingPreset" onchange="applyPackingPreset('editProdPackingPreset', 'editProdPackingCustom')" class="input-box">
-<option value="Box Range: 1 Carton = 20 Boxes">Box Range: 1 Carton = 20 Boxes</option>
-<option value="Mask packing: 1 gunny = 10,000 pc">Mask packing: 1 gunny = 10,000 pc</option>
+<option value="1 Carton = 20 Boxes">1 Carton = 20 Boxes</option>
+<option value="1 gunny = 10,000 pc">1 gunny = 10,000 pc</option>
 <option value="1 gunny = 5,000 pc loose">1 gunny = 5,000 pc loose</option>
 <option value="1 gunny = 4,000 pc loose">1 gunny = 4,000 pc loose</option>
 <option value="1 gunny = 40 pkt (4,000 pc)">1 gunny = 40 pkt (4,000 pc)</option>
 <option value="1 gunny = 20 pkt (2,000 pc)">1 gunny = 20 pkt (2,000 pc)</option>
 <option value="1 gunny = 10 pkt (1,000 pc)">1 gunny = 10 pkt (1,000 pc)</option>
 <option value="1 carton = 20 pkt (2,000 pc)">1 carton = 20 pkt (2,000 pc)</option>
+<option value="1 carton = 500 pair (50 pair in 1 inner)">1 carton = 500 pair (50 pair in 1 inner)</option>
 <option value="1 carton = 500 pairs loose">1 carton = 500 pairs loose</option>
 <option value="CUSTOM">Other / Custom Packing...</option>
 </select>
@@ -1441,6 +1434,13 @@ const text = `${p.name || ''} ${p.category || ''} ${p.packing_details || ''}`.to
 return text.includes('mask');
 }
 
+function cleanPackingLabel(rawText) {
+return String(rawText || '')
+.replace(/^Box\s*Range\s*:\s*/i, '')
+.replace(/^Mask\s*packing\s*:\s*/i, '')
+.trim();
+}
+
 function getPackingUnitConfig(p, isBoxRange) {
 const pack = String(p.packing_details || '').toLowerCase();
 if (pack.includes('10,000') || pack.includes('10000')) {
@@ -1459,8 +1459,9 @@ return { multiplier: 2000, unitLabel: 'pc', containerName: cName };
 if (pack.includes('1,000') || pack.includes('1000')) {
 return { multiplier: 1000, unitLabel: 'pc', containerName: 'Gunny' };
 }
-if (pack.includes('500 pairs')) {
-return { multiplier: 500, unitLabel: 'pairs', containerName: 'Carton' };
+if (pack.includes('500 pair')) {
+const innerNote = pack.includes('50 pair') ? ' (50 pair/inner)' : '';
+return { multiplier: 500, unitLabel: 'pair' + innerNote, containerName: 'Carton' };
 }
 if (isBoxRange && !isMaskProduct(p) && !pack.includes('gunny') && !pack.includes('handle bag')) {
 return { multiplier: 20, unitLabel: 'Boxes', containerName: 'Carton' };
@@ -1477,12 +1478,20 @@ return getPackingUnitConfig(p, isBoxRange).multiplier > 1;
 
 function getDefaultBelowOrderText(p, isBoxRange) {
 if (p.packing_details && p.packing_details.trim()) {
-return p.packing_details.trim();
+return cleanPackingLabel(p.packing_details);
 }
 if (isMaskProduct(p)) {
-return 'Mask packing: 1 gunny = 10,000 pc';
+return '1 gunny = 10,000 pc';
 }
-return isBoxRange ? 'Box Range: 1 Carton = 20 Boxes' : 'Master Gunny Bag';
+return isBoxRange ? '1 Carton = 20 Boxes' : 'Master Gunny Bag';
+}
+
+function getSavedCartQtyForSize(pid, sz, isBoxRange) {
+const prod = PRODUCTS.find(p => p.product_id === pid);
+if (!prod) return '';
+const cfg = getPackingUnitConfig(prod, isBoxRange);
+const item = CART.find(x => x.pid === pid && x.size === sz && x.unitLabel === cfg.unitLabel && x.multiplier === cfg.multiplier);
+return (item && item.rawQty > 0) ? String(item.rawQty) : '';
 }
 
 function buildProductCardHtml(p, isBoxRange) {
@@ -1492,35 +1501,58 @@ const gstPct = p.gst_percent || 5;
 const belowOrderPacking = getDefaultBelowOrderText(p, isBoxRange);
 
 const priceDisplay = info.hasCustomRate
-? `<strong style="color:#1B3686; font-size:16px;">₹${info.rate}</strong> <span style="font-size:10px; font-weight:700; color:#475569;">+ ${gstPct}% GST</span> <span style="font-size:11px; color:#94a3b8; text-decoration:line-through;">MRP ₹${info.mrp}</span>`
-: `<strong style="color:#1B3686; font-size:15px;">MRP: ₹${info.mrp}</strong> <span style="font-size:10px; font-weight:700; color:#475569;">+ ${gstPct}% GST</span>`;
+? `<strong style="color:#1B3686; font-size:15px;">₹${info.rate}</strong> <span style="font-size:10px; font-weight:700; color:#475569;">+ ${gstPct}% GST</span> <span style="font-size:11px; color:#94a3b8; text-decoration:line-through;">MRP ₹${info.mrp}</span>`
+: `<strong style="color:#1B3686; font-size:14px;">MRP: ₹${info.mrp}</strong> <span style="font-size:10px; font-weight:700; color:#475569;">+ ${gstPct}% GST</span>`;
 
-const helperText = `<div id="calc_${p.product_id}" class="pack-tag" style="display:block; margin-top:7px;">${belowOrderPacking}</div>`;
-const onInputAttr = `oninput="updateBoxCalc('${p.product_id}', ${isBoxRange})"`;
+const cfg = getPackingUnitConfig(p, isBoxRange);
+const rate = info.rate;
+let totalContainers = 0;
+sizes.forEach(sz => {
+const qVal = parseInt(getSavedCartQtyForSize(p.product_id, sz, isBoxRange), 10) || 0;
+totalContainers += qVal;
+});
+let initialCalcText = belowOrderPacking;
+if (totalContainers > 0) {
+if (cfg.multiplier > 1) {
+const totalQty = totalContainers * cfg.multiplier;
+const estAmt = totalQty * rate;
+initialCalcText = `${belowOrderPacking} • ${totalContainers} ${cfg.containerName} = ${totalQty.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
+} else {
+const estAmt = totalContainers * rate;
+initialCalcText = `${belowOrderPacking} • ${totalContainers.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
+}
+}
+
+const helperText = `<div id="calc_${p.product_id}" class="pack-tag" style="display:block; margin-top:7px;">${initialCalcText}</div>`;
+const onInputAttr = `oninput="syncSizeInputToCart('${p.product_id}', ${isBoxRange})"`;
 
 const frontUrl = p.image_url || 'https://placehold.co/120x120/EEF3FF/1B3686?text=GloveMeds';
-const extraThumbs = (p.image_back_url || p.image_extra_url) ? `
-<div class="thumb-strip">
-<img src="${frontUrl}" onclick="openZoomGallery('${p.product_id}', 0)" class="thumb-mini" title="Front" />
+const hasThumbsOrVideo = p.image_back_url || p.image_extra_url || p.video_url;
+const mediaStrip = hasThumbsOrVideo ? `
+<div class="thumb-strip" style="align-items:center; flex-wrap:wrap;">
+${(p.image_back_url || p.image_extra_url) ? `<img src="${frontUrl}" onclick="openZoomGallery('${p.product_id}', 0)" class="thumb-mini" title="Front" />` : ''}
 ${p.image_back_url ? `<img src="${p.image_back_url}" onclick="openZoomGallery('${p.product_id}', 1)" class="thumb-mini" title="Back" />` : ''}
 ${p.image_extra_url ? `<img src="${p.image_extra_url}" onclick="openZoomGallery('${p.product_id}', 2)" class="thumb-mini" title="Detail" />` : ''}
+${p.video_url ? `<a href="${p.video_url}" target="_blank" class="btn-sm btn-tint" style="padding:5px 8px; font-size:10px; height:32px; display:inline-flex; align-items:center;">▶ Video</a>` : ''}
 </div>` : '';
 
 const sizeCellsHtml = sizes.map(sz => {
 const isWide = sz.length > 4 ? 'wide-cell' : '';
+const savedVal = getSavedCartQtyForSize(p.product_id, sz, isBoxRange);
+const activeBorder = savedVal ? 'border-color:#15803d; background:#f0fdf4;' : '';
 return `
 <div class="size-cell ${isWide}">
 <label>${sz}</label>
-<input id="qty_${p.product_id}_${sizeKey(sz)}" type="number" min="0" placeholder="0" ${onInputAttr} class="size-input" />
+<input id="qty_${p.product_id}_${sizeKey(sz)}" type="number" min="0" placeholder="0" value="${savedVal}" ${onInputAttr} class="size-input" style="${activeBorder}" />
 </div>`;
 }).join('');
 
 return `
-<div class="item-card">
+<div class="item-card" style="padding:12px;">
 <div class="prod-row">
 <div>
 <img src="${frontUrl}" onclick="openZoomGallery('${p.product_id}', 0)" class="prod-img" />
-${extraThumbs}
+${mediaStrip}
 </div>
 <div style="flex:1;">
 <div style="display:flex; justify-content:space-between; gap:4px;">
@@ -1528,7 +1560,8 @@ ${extraThumbs}
 ${p.is_new_arrival ? '<span class="new-tag">NEW</span>' : ''}
 </div>
 <div style="font-size:11px; color:#1B3686; font-weight:700; margin-top:2px;">${p.category}</div>
-<p style="font-size:12px; color:#64748b; margin-top:4px;">${p.specs || ''}</p>
+<p style="font-size:12px; color:#64748b; margin-top:3px;">${p.specs || ''}</p>
+<div style="margin-top:5px;">${priceDisplay}</div>
 </div>
 </div>
 
@@ -1536,15 +1569,50 @@ ${p.is_new_arrival ? '<span class="new-tag">NEW</span>' : ''}
 ${sizeCellsHtml}
 </div>
 ${helperText}
-
-<div class="prod-footer">
-<div>${priceDisplay}</div>
-<div style="display:flex; gap:6px;">
-${p.video_url ? `<a href="${p.video_url}" target="_blank" class="btn-sm btn-tint">Video</a>` : ''}
-<button type="button" onclick="addProductSizes('${p.product_id}', ${isBoxRange})" class="btn-sm">+ Add</button>
-</div>
-</div>
 </div>`;
+}
+
+function syncSizeInputToCart(pid, isBoxRange) {
+const prod = PRODUCTS.find(p => p.product_id === pid);
+if (!prod) return;
+const info = getCustomerRateInfo(prod);
+const sizes = getProductSizes(prod);
+const cfg = getPackingUnitConfig(prod, isBoxRange);
+const isMask = isMaskProduct(prod);
+
+sizes.forEach(sz => {
+const input = document.getElementById(`qty_${pid}_${sizeKey(sz)}`);
+if (!input) return;
+const rawQty = parseInt(input.value, 10) || 0;
+const existingIdx = CART.findIndex(item => item.pid === pid && item.size === sz && item.unitLabel === cfg.unitLabel && item.multiplier === cfg.multiplier);
+
+if (rawQty > 0) {
+input.style.borderColor = '#15803d';
+input.style.background = '#f0fdf4';
+const actualQty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
+if (existingIdx !== -1) {
+CART[existingIdx].rawQty = rawQty;
+CART[existingIdx].qty = actualQty;
+CART[existingIdx].price = info.rate;
+CART[existingIdx].hasCustomRate = info.hasCustomRate;
+} else {
+CART.push({
+pid, name: prod.name, size: sz, rawQty, qty: actualQty,
+multiplier: cfg.multiplier, unitLabel: cfg.unitLabel, containerName: cfg.containerName,
+isBoxRange: cfg.multiplier > 1, isMask, price: info.rate, hasCustomRate: info.hasCustomRate
+});
+}
+} else {
+input.style.borderColor = '#cbd5e1';
+input.style.background = '#fff';
+if (existingIdx !== -1) {
+CART.splice(existingIdx, 1);
+}
+}
+});
+
+updateBoxCalc(pid, isBoxRange);
+renderCart();
 }
 
 function updateBoxCalc(pid, isBoxRange) {
@@ -1566,10 +1634,10 @@ el.textContent = basePacking;
 } else if (cfg.multiplier > 1) {
 const totalQty = totalContainers * cfg.multiplier;
 const estAmt = totalQty * rate;
-el.textContent = `${basePacking} • ${totalContainers} ${cfg.containerName}(s) × ${cfg.multiplier.toLocaleString('en-IN')} = ${totalQty.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
+el.textContent = `${basePacking} • ${totalContainers} ${cfg.containerName} = ${totalQty.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
 } else {
 const estAmt = totalContainers * rate;
-el.textContent = `${basePacking} • Selected: ${totalContainers.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
+el.textContent = `${basePacking} • ${totalContainers.toLocaleString('en-IN')} ${cfg.unitLabel} (₹${estAmt.toLocaleString('en-IN')})`;
 }
 }
 
@@ -1584,23 +1652,7 @@ function clearCustomerProductFilter() {
 CUST_SELECTED_CAT = 'All';
 const searchEl = document.getElementById('custProdSearch');
 if (searchEl) searchEl.value = '';
-const sortEl = document.getElementById('custProdSort');
-if (sortEl) sortEl.value = 'default';
 renderProducts();
-}
-
-function sortCustomerProducts(list) {
-const mode = document.getElementById('custProdSort')?.value || 'default';
-const arr = [...list];
-if (mode === 'box_first') {
-arr.sort((a, b) => ((a.range_type || 'Box Range') === 'Box Range' ? 0 : 1) - ((b.range_type || 'Box Range') === 'Box Range' ? 0 : 1));
-} else if (mode === 'loose_first') {
-arr.sort((a, b) => (a.range_type === 'Loose Gloves' ? 0 : 1) - (b.range_type === 'Loose Gloves' ? 0 : 1));
-} else if (mode === 'az') arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-else if (mode === 'za') arr.sort((a, b) => String(b.name || '').localeCompare(String(a.name || '')));
-else if (mode === 'price_asc') arr.sort((a, b) => getCustomerRateInfo(a).rate - getCustomerRateInfo(b).rate);
-else if (mode === 'price_desc') arr.sort((a, b) => getCustomerRateInfo(b).rate - getCustomerRateInfo(a).rate);
-return arr;
 }
 
 function renderCustomerCategoryPills() {
@@ -1610,7 +1662,7 @@ const uniqueCats = Array.from(new Set(PRODUCTS.map(p => String(p.category || '')
 const allCats = ['All', ...uniqueCats];
 pillBox.innerHTML = allCats.map(cat => {
 const active = CUST_SELECTED_CAT === cat ? 'active' : '';
-const safeCat = cat.replace(/'/g, "\\'");
+const safeCat = cat.replace(/'/g, "\'");
 return `<button type="button" onclick="setCustomerCatFilter('${safeCat}')" class="pill-btn ${active}" style="padding:4px 10px; font-size:10px;">${cat}</button>`;
 }).join('');
 }
@@ -1628,77 +1680,35 @@ function renderProducts() {
 renderCustomerCategoryPills();
 
 const newBoxOnly = document.getElementById('newOnlyBoxFilter').checked;
-const boxProducts = sortCustomerProducts(PRODUCTS.filter(p =>
+const boxProducts = PRODUCTS.filter(p =>
 (p.range_type || 'Box Range') === 'Box Range' &&
 (!newBoxOnly || p.is_new_arrival) &&
 matchesCustomerSearchAndCat(p)
-));
+);
 document.getElementById('boxProductList').innerHTML = boxProducts.length
 ? boxProducts.map(p => buildProductCardHtml(p, true)).join('')
-: '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Box Range.</p>';
+: '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Box.</p>';
 
 const newLooseOnly = document.getElementById('newOnlyLooseFilter').checked;
-const looseProducts = sortCustomerProducts(PRODUCTS.filter(p =>
+const looseProducts = PRODUCTS.filter(p =>
 p.range_type === 'Loose Gloves' &&
 (!newLooseOnly || p.is_new_arrival) &&
 matchesCustomerSearchAndCat(p)
-));
+);
 document.getElementById('looseProductList').innerHTML = looseProducts.length
 ? looseProducts.map(p => buildProductCardHtml(p, false)).join('')
-: '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Loose Gloves / Masks.</p>';
-}
-
-function addProductSizes(pid, isBoxRange) {
-const prod = PRODUCTS.find(p => p.product_id === pid);
-if (!prod) return;
-const info = getCustomerRateInfo(prod);
-const sizes = getProductSizes(prod);
-const cfg = getPackingUnitConfig(prod, isBoxRange);
-const isMask = isMaskProduct(prod);
-let added = false;
-let addedParts = [];
-
-sizes.forEach(sz => {
-const input = document.getElementById(`qty_${pid}_${sizeKey(sz)}`);
-if (!input) return;
-const rawQty = parseInt(input.value, 10) || 0;
-if (rawQty > 0) {
-added = true;
-const actualQty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
-const unitName = cfg.multiplier > 1
-? `${rawQty} ${cfg.containerName} (${actualQty.toLocaleString('en-IN')} ${cfg.unitLabel})`
-: `${rawQty.toLocaleString('en-IN')} ${cfg.unitLabel}`;
-addedParts.push(`${sz}: ${unitName}`);
-const existing = CART.find(item => item.pid === pid && item.size === sz && item.unitLabel === cfg.unitLabel && item.multiplier === cfg.multiplier);
-if (existing) {
-existing.rawQty += rawQty;
-existing.qty += actualQty;
-existing.price = info.rate;
-existing.hasCustomRate = info.hasCustomRate;
-} else {
-CART.push({
-pid, name: prod.name, size: sz, rawQty, qty: actualQty,
-multiplier: cfg.multiplier, unitLabel: cfg.unitLabel, containerName: cfg.containerName,
-isBoxRange: cfg.multiplier > 1, isMask, price: info.rate, hasCustomRate: info.hasCustomRate
-});
-}
-input.value = '';
-}
-});
-
-if (!added) { alert('Enter quantity in an available size first.'); return; }
-updateBoxCalc(pid, isBoxRange);
-renderCart();
-
-document.getElementById('cartConfirmDetail').textContent = `${prod.name} (${addedParts.join(', ')})`;
-document.getElementById('cartConfirmModal').classList.remove('hidden');
+: '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Loose.</p>';
 }
 
 function closeCartConfirmModal() {
 document.getElementById('cartConfirmModal').classList.add('hidden');
 }
 
-function removeCartItem(i) { CART.splice(i, 1); renderCart(); }
+function removeCartItem(i) {
+CART.splice(i, 1);
+renderCart();
+renderProducts();
+}
 
 function formatCartLineDetail(item) {
 const uLbl = item.unitLabel || (item.isBoxRange ? 'Boxes' : (item.isMask ? 'Gunny Bag' : 'Bag/Loose'));
@@ -1714,7 +1724,7 @@ document.getElementById('cartBadge').textContent = CART.reduce((s, x) => s + x.q
 const box = document.getElementById('cartItems');
 const summary = document.getElementById('cartSummary');
 if (!CART.length) {
-box.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">Cart is empty. Enter quantities in Box Range or Loose / Masks.</p>';
+box.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">Cart is empty. Enter quantities in Box or Loose.</p>';
 summary.classList.add('hidden');
 return;
 }
@@ -1764,7 +1774,7 @@ admin_seen: false
 btn.disabled = false; btn.textContent = 'Confirm & Send Order';
 if (document.getElementById('cartDispatchRemark')) document.getElementById('cartDispatchRemark').value = '';
 alert('Order Confirmed! ID: ' + orderId);
-CART = []; renderCart(); loadCustomerData(); switchTab('Orders');
+CART = []; renderCart(); renderProducts(); loadCustomerData(); switchTab('Orders');
 } catch (err) {
 btn.disabled = false; btn.textContent = 'Confirm & Send Order';
 alert('Error: ' + err.message);
@@ -3072,7 +3082,7 @@ return `
 <strong style="font-size:13px;">${p.name}</strong>
 <div style="font-size:11px; color:#64748b;">${p.range_type || 'Box Range'} • ${p.category} • MRP: ₹${p.retailer_price} • <b>GST: ${p.gst_percent || 5}%</b></div>
 <div style="font-size:10px; color:#1B3686; font-weight:700; margin-top:2px;">Sizes: ${sizesLabel}</div>
-${p.packing_details ? `<div style="font-size:10px; color:#475569; margin-top:1px;">Packing: ${p.packing_details}</div>` : ''}
+${p.packing_details ? `<div style="font-size:10px; color:#475569; margin-top:1px;">Packing: ${cleanPackingLabel(p.packing_details)}</div>` : ''}
 <span class="${isActive ? 'btn-green' : 'btn-red'}" style="font-size:10px; font-weight:800; padding:1px 7px; border-radius:99px; display:inline-block; margin-top:3px;">${isActive ? 'Active' : 'Inactive'}</span>
 </div>
 </div>
@@ -3438,7 +3448,7 @@ return;
 box.innerHTML = list.map(inv => {
 const cust = ADMIN_CUSTOMERS.find(c => c.customer_id === inv.customer_id);
 const custLabel = cust ? cust.company_name : inv.customer_id;
-const dateStr = inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-IN') : '';
+const dateStr = inv.created_at ? new Date(inv.created_at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '';
 const files = [
 { col: 'proforma_pdf_url', label: 'PI 1', url: inv.proforma_pdf_url, cls: 'btn-amber' },
 { col: 'proforma_pdf_url_2', label: 'PI 2', url: inv.proforma_pdf_url_2, cls: 'btn-amber' },
