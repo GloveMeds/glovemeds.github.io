@@ -173,6 +173,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 <div style="display:flex; gap:5px;">
 <button id="switchFirmBtn" type="button" onclick="openSwitchFirmModal()" class="btn-header hidden">Firms</button>
+<button id="headerTransportBtn" type="button" onclick="openCustTransportModal()" class="btn-header hidden">Transport</button>
 <button id="headerPinBtn" type="button" onclick="openPinModal()" class="btn-header hidden">PIN</button>
 <button type="button" onclick="openQrModal()" class="btn-header">QR</button>
 <button type="button" onclick="logout()" class="btn-header">Exit</button>
@@ -280,9 +281,31 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- ADMIN 1: ALL ORDERS & AUTO PROFORMA INVOICE GENERATOR -->
 <div id="admTabOrders">
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
 <strong style="font-size:15px;">Incoming Customer Orders</strong>
 <button type="button" onclick="loadAdminData()" class="btn-sm btn-tint">Refresh</button>
+</div>
+<div class="item-card" style="padding:10px 12px; margin-bottom:10px; background:#fff;">
+<div style="display:flex; gap:6px; align-items:center;">
+<input id="admOrderSearch" type="text" oninput="renderAdminOrdersList()" placeholder="Search Order ID or Customer Name..." class="input-box" style="flex:1; padding:8px 10px; font-size:12px;" />
+<select id="admOrderStatusFilter" onchange="renderAdminOrdersList()" class="input-box" style="padding:8px 6px; font-size:11px; font-weight:700; width:auto;">
+<option value="All">All Status</option>
+<option value="Pending Dispatch">Pending Dispatch</option>
+<option value="Route to Area Distributor">Route to Area Distributor</option>
+<option value="Proforma Sent">Proforma Sent</option>
+<option value="Partially Dispatched">Partially Dispatched</option>
+<option value="Dispatched">Dispatched</option>
+<option value="Delivered">Delivered</option>
+<option value="Cancelled">Cancelled</option>
+</select>
+</div>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+<label style="font-size:11px; font-weight:700; color:#1B3686; cursor:pointer; display:flex; align-items:center; gap:5px;">
+<input type="checkbox" id="admSortBySizeCb" onchange="renderAdminOrdersList()" />
+<span>Sort items by Size</span>
+</label>
+<button type="button" onclick="clearAdminOrderFilters()" class="btn-sm btn-tint" style="padding:4px 9px; font-size:10px;">Reset</button>
+</div>
 </div>
 <div id="adminOrdersList"></div>
 
@@ -944,6 +967,20 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 </div>
 
+<!-- CUSTOMER SELF-SERVICE TRANSPORT & CITY MODAL -->
+<div id="custTransportModal" class="modal-bg hidden" onclick="if(event.target===this) document.getElementById('custTransportModal').classList.add('hidden')">
+<div class="modal-card">
+<strong style="color:#1B3686; font-size:16px; display:block;">Delivery City &amp; Transport</strong>
+<p style="font-size:12px; color:#64748b; margin-top:3px;">Update your preferred transport or delivery city anytime.</p>
+<label class="field-label">Delivery City</label>
+<input id="custSelfCity" type="text" placeholder="e.g. Mumbai / Pune" class="input-box" />
+<label class="field-label">Transport Name</label>
+<input id="custSelfTransport" type="text" placeholder="e.g. VRL Logistics" class="input-box" />
+<button type="button" onclick="saveCustomerSelfTransport()" class="btn-primary">Save Transport &amp; City</button>
+<button type="button" onclick="document.getElementById('custTransportModal').classList.add('hidden')" class="btn-outline">Cancel</button>
+</div>
+</div>
+
 <!-- ADMIN RESET CUSTOMER PIN & UNLOCK MODAL -->
 <div id="adminResetPinModal" class="modal-bg hidden">
 <div class="modal-card">
@@ -1278,6 +1315,8 @@ document.getElementById('switchFirmBtn').classList.toggle('hidden', LINKED_FIRMS
 
 const headerPinBtn = document.getElementById('headerPinBtn');
 if (headerPinBtn) headerPinBtn.classList.toggle('hidden', CURRENT_USER.category !== 'Admin');
+const headerTransportBtn = document.getElementById('headerTransportBtn');
+if (headerTransportBtn) headerTransportBtn.classList.toggle('hidden', CURRENT_USER.category === 'Admin');
 
 if (CURRENT_USER.category === 'Admin') {
 document.getElementById('adminView').classList.remove('hidden');
@@ -1747,15 +1786,25 @@ document.getElementById('cartTotal').textContent = '₹' + total.toLocaleString(
 summary.classList.remove('hidden');
 }
 
+function buildGroupedOrderSummary(cartItems, remarkVal = '') {
+const grouped = new Map();
+cartItems.forEach(item => {
+const key = String(item.name || '').trim();
+if (!grouped.has(key)) grouped.set(key, []);
+grouped.get(key).push(`${item.size}: ${formatCartLineDetail(item)}`);
+});
+const prodLines = Array.from(grouped.entries()).map(([prodName, sizeList]) =>
+`${prodName} [${sizeList.join(' | ')}]`
+);
+return remarkVal ? `${prodLines.join(' || ')} | Remark: ${remarkVal}` : prodLines.join(' || ');
+}
+
 async function submitOrder() {
 if (!CART.length) return;
 let total = 0;
-const lines = CART.map(item => {
-total += item.price * item.qty;
-return `${item.name} [${item.size}: ${formatCartLineDetail(item)}]`;
-});
+CART.forEach(item => { total += item.price * item.qty; });
 const remarkVal = (document.getElementById('cartDispatchRemark')?.value || '').trim();
-const summaryText = remarkVal ? `${lines.join(', ')} | Dispatch Remark: ${remarkVal}` : lines.join(', ');
+const summaryText = buildGroupedOrderSummary(CART, remarkVal);
 const orderId = 'GM-' + Math.floor(100000 + Math.random() * 900000);
 const btn = document.getElementById('placeOrderBtn');
 btn.disabled = true; btn.textContent = 'Sending Order...';
@@ -1777,6 +1826,29 @@ alert('Order Confirmed! ID: ' + orderId);
 CART = []; renderCart(); renderProducts(); loadCustomerData(); switchTab('Orders');
 } catch (err) {
 btn.disabled = false; btn.textContent = 'Confirm & Send Order';
+alert('Error: ' + err.message);
+}
+}
+
+function openCustTransportModal() {
+if (!CURRENT_USER) return;
+document.getElementById('custSelfCity').value = CURRENT_USER.city || '';
+document.getElementById('custSelfTransport').value = CURRENT_USER.transport_name || '';
+document.getElementById('custTransportModal').classList.remove('hidden');
+}
+
+async function saveCustomerSelfTransport() {
+if (!CURRENT_USER) return;
+const city = document.getElementById('custSelfCity').value.trim();
+const transport_name = document.getElementById('custSelfTransport').value.trim();
+try {
+await sbPatch('customers', `customer_id=eq.${encodeURIComponent(CURRENT_USER.customer_id)}`, { city, transport_name });
+CURRENT_USER.city = city;
+CURRENT_USER.transport_name = transport_name;
+document.getElementById('userCompanyHeader').textContent = CURRENT_USER.company_name + (CURRENT_USER.city ? ` (${CURRENT_USER.city})` : '');
+document.getElementById('custTransportModal').classList.add('hidden');
+alert('Delivery city & transport updated!');
+} catch (err) {
 alert('Error: ' + err.message);
 }
 }
@@ -1820,6 +1892,79 @@ if (s.includes('proforma')) return 'background:#f3e8ff; color:#6b21a8;';
 return 'background:#fef3c7; color:#92400e;';
 }
 
+const SIZE_SORT_ORDER = ['Free Size', 'XS', 'S', 'M', 'L', 'XL', '6', '6.5', '7', '7.5', '8'];
+
+function getSizeRank(sz) {
+const clean = formatSizeShort(sz);
+const idx = SIZE_SORT_ORDER.findIndex(x => x.toLowerCase() === clean.toLowerCase());
+return idx === -1 ? 99 : idx;
+}
+
+function parseOrderSummaryStructured(summaryText, sortBySize = false) {
+const raw = String(summaryText || '');
+const parts = raw.split(' | Dispatch Remark:').length > 1 ? raw.split(' | Dispatch Remark:') : raw.split(' | Remark:');
+const itemsPart = parts[0] || '';
+const remark = parts[1] ? parts[1].trim() : '';
+
+const regex = /([^,\[\]|]+?)\s*\[([^\]]+)\]/g;
+const productMap = new Map();
+let match;
+
+while ((match = regex.exec(itemsPart)) !== null) {
+const prodName = match[1].trim();
+const inner = match[2].trim();
+const entries = inner.split('|').map(s => s.trim()).filter(Boolean);
+if (!productMap.has(prodName)) productMap.set(prodName, []);
+entries.forEach(ent => {
+const colonIdx = ent.indexOf(':');
+if (colonIdx !== -1) {
+const sz = formatSizeShort(ent.slice(0, colonIdx).trim());
+const qtyTxt = ent.slice(colonIdx + 1).trim();
+productMap.get(prodName).push({ size: sz, qtyText: qtyTxt });
+} else {
+productMap.get(prodName).push({ size: '', qtyText: ent });
+}
+});
+}
+
+let groupedList = Array.from(productMap.entries()).map(([name, sizeEntries]) => ({ name, sizeEntries }));
+if (sortBySize) {
+groupedList.sort((a, b) => {
+const minA = Math.min(...a.sizeEntries.map(s => getSizeRank(s.size)));
+const minB = Math.min(...b.sizeEntries.map(s => getSizeRank(s.size)));
+return minA - minB || a.name.localeCompare(b.name);
+});
+groupedList.forEach(g => {
+g.sizeEntries.sort((x, y) => getSizeRank(x.size) - getSizeRank(y.size));
+});
+}
+
+return { groupedList, remark };
+}
+
+function renderFormattedOrderItemsHtml(summaryText, sortBySize = false) {
+const { groupedList, remark } = parseOrderSummaryStructured(summaryText, sortBySize);
+if (!groupedList.length) {
+return `<div style="font-size:12px; color:#475569; margin:6px 0;">${summaryText || ''}</div>`;
+}
+const rowsHtml = groupedList.map(g => {
+const sizesLine = g.sizeEntries.map(s =>
+s.size ? `<span style="background:#EEF3FF; color:#1B3686; padding:2px 6px; border-radius:6px; font-weight:700; font-size:11px; display:inline-block; margin:2px 4px 2px 0;">${s.size}: ${s.qtyText}</span>` : `<span style="font-size:11px;">${s.qtyText}</span>`
+).join('');
+return `
+<div style="padding:5px 0; border-bottom:1px dashed #e2e8f0;">
+<div style="font-size:12px; font-weight:700; color:#1e293b;">${g.name}</div>
+<div style="margin-top:2px;">${sizesLine}</div>
+</div>`;
+}).join('');
+
+const remarkHtml = remark
+? `<div style="margin-top:6px; font-size:11px; color:#92400e; background:#fffbeb; padding:4px 8px; border-radius:7px;"><b>Remark:</b> ${remark}</div>`
+: '';
+
+return `<div style="margin:6px 0;">${rowsHtml}${remarkHtml}</div>`;
+}
+
 function renderOrders(list) {
 MY_ORDERS_CACHE = list || [];
 const box = document.getElementById('orderList');
@@ -1830,7 +1975,7 @@ box.innerHTML = MY_ORDERS_CACHE.map((o, idx) => `
 <strong style="font-size:13px;">${o.order_id}</strong>
 <span style="${getOrderStatusBadgeStyle(o.status)} font-size:11px; font-weight:700; padding:2px 8px; border-radius:99px;">${o.status}</span>
 </div>
-<p style="font-size:12px; color:#475569; margin:6px 0;">${o.items_summary}</p>
+${renderFormattedOrderItemsHtml(o.items_summary, false)}
 <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; padding-top:8px; border-top:1px solid #f1f5f9;">
 <div>
 <span style="color:#94a3b8;">${new Date(o.created_at).toLocaleDateString('en-IN')}</span>
@@ -1845,26 +1990,26 @@ function repeatPreviousOrder(orderIdx) {
 const ord = MY_ORDERS_CACHE[orderIdx];
 if (!ord || !ord.items_summary) return;
 
-const regex = /([^,\[\]]+?)\s*\[([^:\]]+):\s*(\d+)\s*([^\]]+)\]/g;
-let match;
+const { groupedList } = parseOrderSummaryStructured(ord.items_summary, false);
 let addedCount = 0;
 
-while ((match = regex.exec(ord.items_summary)) !== null) {
-const prodName = match[1].trim();
-const sizeLabel = formatSizeShort(match[2].trim());
-const rawQty = parseInt(match[3], 10) || 0;
-const unitStr = match[4].toLowerCase();
-
-if (rawQty <= 0) continue;
-const prod = PRODUCTS.find(p => String(p.name || '').trim().toLowerCase() === prodName.toLowerCase());
-if (!prod) continue;
-
+groupedList.forEach(g => {
+const prod = PRODUCTS.find(p => String(p.name || '').trim().toLowerCase() === g.name.toLowerCase());
+if (!prod) return;
 const info = getCustomerRateInfo(prod);
-const isBoxRange = unitStr.includes('carton') || isCartonBoxMultiplier(prod, (prod.range_type || 'Box Range') === 'Box Range');
+const isBox = (prod.range_type || 'Box Range') === 'Box Range';
+const cfg = getPackingUnitConfig(prod, isBox);
 const isMask = isMaskProduct(prod);
-const actualQty = isBoxRange ? rawQty * 20 : rawQty;
 
-const existing = CART.find(item => item.pid === prod.product_id && item.size === sizeLabel && item.isBoxRange === isBoxRange);
+g.sizeEntries.forEach(se => {
+const numMatch = String(se.qtyText || '').match(/(\d[\d,]*)/);
+const rawQty = numMatch ? parseInt(numMatch[1].replace(/,/g, ''), 10) : 0;
+if (rawQty <= 0) return;
+
+const sizeLabel = formatSizeShort(se.size || 'Free Size');
+const actualQty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
+
+const existing = CART.find(item => item.pid === prod.product_id && item.size === sizeLabel && item.unitLabel === cfg.unitLabel && item.multiplier === cfg.multiplier);
 if (existing) {
 existing.rawQty += rawQty;
 existing.qty += actualQty;
@@ -1877,14 +2022,18 @@ name: prod.name,
 size: sizeLabel,
 rawQty,
 qty: actualQty,
-isBoxRange,
+multiplier: cfg.multiplier,
+unitLabel: cfg.unitLabel,
+containerName: cfg.containerName,
+isBoxRange: cfg.multiplier > 1,
 isMask,
 price: info.rate,
 hasCustomRate: info.hasCustomRate
 });
 }
 addedCount++;
-}
+});
+});
 
 if (!addedCount) {
 alert('Could not match previous items to currently active products.');
@@ -1892,6 +2041,7 @@ return;
 }
 
 renderCart();
+renderProducts();
 switchTab('Cart');
 }
 
@@ -1979,8 +2129,46 @@ const ORDER_STATUS_OPTIONS = [
 'Delivered'
 ];
 
+renderAdminOrdersList();
+
+function clearAdminOrderFilters() {
+const sEl = document.getElementById('admOrderSearch');
+if (sEl) sEl.value = '';
+const fEl = document.getElementById('admOrderStatusFilter');
+if (fEl) fEl.value = 'All';
+const cbEl = document.getElementById('admSortBySizeCb');
+if (cbEl) cbEl.checked = false;
+renderAdminOrdersList();
+}
+
+function renderAdminOrdersList() {
 const ordBox = document.getElementById('adminOrdersList');
-ordBox.innerHTML = ADMIN_ORDERS.length ? ADMIN_ORDERS.map(o => {
+if (!ordBox) return;
+
+const ORDER_STATUS_OPTIONS = [
+'Pending Dispatch',
+'Route to Area Distributor',
+'Proforma Sent',
+'Partially Dispatched',
+'Dispatched',
+'Delivered'
+];
+
+const q = (document.getElementById('admOrderSearch')?.value || '').toLowerCase().trim();
+const stFilter = document.getElementById('admOrderStatusFilter')?.value || 'All';
+const sortBySize = !!document.getElementById('admSortBySizeCb')?.checked;
+
+const filtered = (ADMIN_ORDERS || []).filter(o => {
+const stVal = String(o.status || '');
+const matchStatus = stFilter === 'All' ||
+(stFilter === 'Cancelled' ? stVal.toLowerCase().includes('cancel') : stVal === stFilter);
+if (!matchStatus) return false;
+if (!q) return true;
+const hay = `${o.order_id || ''} ${o.company_name || ''} ${o.customer_type || ''} ${o.items_summary || ''}`.toLowerCase();
+return hay.includes(q);
+});
+
+ordBox.innerHTML = filtered.length ? filtered.map(o => {
 const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === o.customer_id);
 const partnerObj = (custObj && custObj.assigned_partner_id) ? ADMIN_CUSTOMERS.find(p => p.customer_id === custObj.assigned_partner_id) : null;
 const routeNote = partnerObj
@@ -2001,7 +2189,7 @@ return `
 <strong style="font-size:13px; color:#1B3686;">${o.company_name} [${o.customer_type}]${newOrderBadge}</strong>
 <span style="font-size:11px; font-weight:700;">${o.order_id}</span>
 </div>
-<p style="font-size:12px; color:#334155; margin:6px 0;">${o.items_summary}</p>
+${renderFormattedOrderItemsHtml(o.items_summary, sortBySize)}
 ${routeNote}
 ${remarkNote}
 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; padding-top:8px; margin-top:6px; border-top:1px solid #f1f5f9;">
@@ -2017,7 +2205,8 @@ ${String(o.status || '').toLowerCase().includes('cancel') ? '' : `<button type="
 </div>
 </div>
 </div>`;
-}).join('') : '<p style="font-size:12px; color:#94a3b8;">No orders yet.</p>';
+}).join('') : '<p style="font-size:12px; color:#94a3b8;">No matching orders found.</p>';
+}
 
 if (isBackgroundPoll) return;
 
