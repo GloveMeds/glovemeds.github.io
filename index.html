@@ -2943,30 +2943,44 @@ inv.payment_status !== 'Paid' &&
 (PAY_FILTER === 'All' || String(inv.credit_days) === String(PAY_FILTER))
 );
 if (!list.length) { box.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:24px 0;">No pending invoices in this bucket.</p>'; return; }
-box.innerHTML = list.map(inv => {
-const cust = ADMIN_CUSTOMERS.find(c => c.customer_id === inv.customer_id) || { company_name: inv.customer_id };
+
+const grouped = new Map();
+list.forEach(inv => {
+const key = String(inv.customer_id || '');
+if (!grouped.has(key)) grouped.set(key, []);
+grouped.get(key).push(inv);
+});
+
+box.innerHTML = Array.from(grouped.entries()).map(([cid, bills]) => {
+const cust = ADMIN_CUSTOMERS.find(c => String(c.customer_id) === cid) || { company_name: cid };
+const billRowsHtml = bills.map(inv => {
 const term = String(inv.credit_days || '15');
-let badge = '';
+let termTag = '';
 if (term === 'Advance') {
-badge = `<span style="background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px;">ADVANCE DUE</span>`;
+termTag = `<span style="background:#fee2e2; color:#b91c1c; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px;">ADV</span>`;
 } else {
 const due = new Date(new Date(inv.created_at).getTime() + (Number(term) * 86400000));
 const daysLeft = Math.ceil((due - new Date()) / 86400000);
-badge = daysLeft < 0
-? `<span style="background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px;">OVERDUE (${Math.abs(daysLeft)}d)</span>`
-: `<span style="background:#fef3c7; color:#92400e; font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px;">Due in ${daysLeft}d</span>`;
+termTag = daysLeft < 0
+? `<span style="background:#fee2e2; color:#b91c1c; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px;">-${Math.abs(daysLeft)}d</span>`
+: `<span style="background:#fef3c7; color:#92400e; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px;">${daysLeft}d</span>`;
 }
 return `
-<div class="item-card">
-<div style="display:flex; justify-content:space-between; align-items:center;">
-<strong style="font-size:13px; color:#1B3686;">${cust.company_name}</strong>
-${badge}
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:5px 0; border-bottom:1px dashed #e2e8f0;">
+<div style="font-size:11px; color:#334155; flex:1;">
+<b>#${inv.invoice_no || 'N/A'}</b> • <b>₹${Number(inv.amount || 0).toLocaleString('en-IN')}</b> ${termTag}
 </div>
-<p style="font-size:12px; color:#475569; margin:6px 0;">Invoice <b>#${inv.invoice_no || 'N/A'}</b> • Terms: <b>${term === 'Advance' ? 'Advance' : term + ' Days'}</b> • Amount: <b>₹${inv.amount || 0}</b></p>
-<div style="display:flex; gap:8px; margin-top:8px;">
-<button type="button" onclick="sendPaymentReminder('${inv.invoice_no || ''}', '${inv.amount || 0}', '${term}')" class="btn-sm btn-amber" style="flex:1;">Send Reminder</button>
-<button type="button" onclick="markInvoicePaid('${inv.id}')" class="btn-sm btn-green" style="flex:1;">Mark Paid</button>
+<div style="display:flex; gap:4px; flex-shrink:0;">
+<button type="button" onclick="sendPaymentReminder('${inv.invoice_no || ''}', '${inv.amount || 0}', '${term}')" class="btn-sm btn-amber" style="padding:4px 7px; font-size:10px;">Remind</button>
+<button type="button" onclick="markInvoicePaid('${inv.id}')" class="btn-sm btn-green" style="padding:4px 7px; font-size:10px;">Paid</button>
 </div>
+</div>`;
+}).join('');
+
+return `
+<div class="item-card" style="padding:10px 12px; margin-bottom:8px;">
+<div style="font-size:13px; font-weight:800; color:#1B3686; margin-bottom:4px;">${cust.company_name}</div>
+${billRowsHtml}
 </div>`;
 }).join('');
 }
@@ -3556,6 +3570,70 @@ box.innerHTML = `
 </div>`;
 }
 
+function escapeXml(str) {
+return String(str || '')
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;');
+}
+
+function buildPiSvgDocument(compInfo, toCustomerName, orderId, rows) {
+const rowHeight = 36;
+const headerHeight = 120;
+const footerHeight = 110;
+const svgHeight = Math.max(420, headerHeight + 34 + (rows.length * rowHeight) + footerHeight);
+const svgWidth = 820;
+
+let subTotal = 0;
+let totalGst = 0;
+let grandTotal = 0;
+
+const tableRowsSvg = rows.map((r, idx) => {
+const lineGst = r.gstAmt !== undefined ? Number(r.gstAmt) : (Number(r.finalAmt) - Number(r.amount));
+subTotal += Number(r.amount) || 0;
+totalGst += lineGst;
+grandTotal += Number(r.finalAmt) || 0;
+const y = headerHeight + 34 + (idx * rowHeight);
+const bg = idx % 2 === 1 ? `<rect x="24" y="${y}" width="${svgWidth - 48}" height="${rowHeight}" fill="#f8fafc"/>` : '';
+return `${bg}
+<line x1="24" y1="${y + rowHeight}" x2="${svgWidth - 24}" y2="${y + rowHeight}" stroke="#e2e8f0" stroke-width="1"/>
+<text x="34" y="${y + 22}" font-size="11" fill="#1e293b">${idx + 1}</text>
+<text x="72" y="${y + 22}" font-size="11" font-weight="600" fill="#1e293b">${escapeXml(String(r.itemText).slice(0, 48))}</text>
+<text x="435" y="${y + 22}" font-size="11" text-anchor="end" fill="#1e293b">${Number(r.qty || 0).toLocaleString('en-IN')}</text>
+<text x="505" y="${y + 22}" font-size="11" text-anchor="end" fill="#1e293b">₹${Number(r.rate || 0)}</text>
+<text x="585" y="${y + 22}" font-size="11" text-anchor="end" fill="#1e293b">₹${Number(r.amount || 0).toLocaleString('en-IN')}</text>
+<text x="675" y="${y + 22}" font-size="11" text-anchor="end" fill="#475569">${r.gstRate}% (₹${lineGst.toFixed(0)})</text>
+<text x="786" y="${y + 22}" font-size="11" font-weight="700" text-anchor="end" fill="#1B3686">₹${Number(r.finalAmt || 0).toFixed(2)}</text>`;
+}).join('');
+
+const footerY = headerHeight + 34 + (rows.length * rowHeight) + 22;
+
+return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">
+<rect width="${svgWidth}" height="${svgHeight}" fill="#ffffff"/>
+<rect x="24" y="20" width="${svgWidth - 48}" height="${svgHeight - 40}" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="42" y="52" font-family="sans-serif" font-size="18" font-weight="800" fill="#1B3686">PROFORMA INVOICE</text>
+<text x="42" y="74" font-family="sans-serif" font-size="13" font-weight="700" fill="#1e293b">From: ${escapeXml(compInfo.fromCompany)}</text>
+<text x="42" y="94" font-family="sans-serif" font-size="13" font-weight="700" fill="#1e293b">To: ${escapeXml(toCustomerName)}</text>
+<text x="${svgWidth - 42}" y="52" font-family="sans-serif" font-size="12" font-weight="700" text-anchor="end" fill="#334155">Order: ${escapeXml(orderId)}</text>
+<text x="${svgWidth - 42}" y="72" font-family="sans-serif" font-size="12" text-anchor="end" fill="#64748b">Date: ${escapeXml(new Date().toLocaleDateString('en-IN'))}</text>
+<line x1="24" y1="112" x2="${svgWidth - 24}" y2="112" stroke="#1B3686" stroke-width="2"/>
+<rect x="24" y="112" width="${svgWidth - 48}" height="34" fill="#EEF3FF"/>
+<text x="34" y="133" font-family="sans-serif" font-size="11" font-weight="800" fill="#1B3686">Sr.</text>
+<text x="72" y="133" font-family="sans-serif" font-size="11" font-weight="800" fill="#1B3686">Product (Size-Qty)</text>
+<text x="435" y="133" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="end" fill="#1B3686">Qty</text>
+<text x="505" y="133" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="end" fill="#1B3686">Rate</text>
+<text x="585" y="133" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="end" fill="#1B3686">Amount</text>
+<text x="675" y="133" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="end" fill="#1B3686">GST</text>
+<text x="786" y="133" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="end" fill="#1B3686">Final Amt</text>
+<g font-family="sans-serif">${tableRowsSvg}</g>
+<text x="${svgWidth - 42}" y="${footerY}" font-family="sans-serif" font-size="12" text-anchor="end" fill="#334155">Taxable Amount: <tspan font-weight="700">₹${subTotal.toLocaleString('en-IN')}</tspan></text>
+<text x="${svgWidth - 42}" y="${footerY + 20}" font-family="sans-serif" font-size="12" text-anchor="end" fill="#334155">Total GST: <tspan font-weight="700">₹${totalGst.toFixed(2)}</tspan></text>
+<text x="${svgWidth - 42}" y="${footerY + 44}" font-family="sans-serif" font-size="15" font-weight="800" text-anchor="end" fill="#1B3686">Final Amount with GST: ₹${grandTotal.toFixed(2)}</text>
+</svg>`;
+}
+
 async function uploadGeneratedPiToCustomer() {
 const orderId = document.getElementById('piSourceOrderId')?.value;
 if (!orderId) { alert('Please select a customer order first.'); return; }
@@ -3579,21 +3657,19 @@ if (!rows.length) { alert('No items in this Proforma Invoice to upload.'); retur
 const compInfo = getPiCompanyHeaderInfo(ACTIVE_PI_COMPANY);
 const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === ord.customer_id);
 const toCustomerName = custObj ? custObj.company_name : ord.company_name;
-const area = document.getElementById('printablePiArea');
 const grandTotal = rows.reduce((s, r) => s + (Number(r.finalAmt) || 0), 0);
 
 const btn = document.getElementById('piUploadDirectBtn');
 btn.disabled = true; btn.textContent = 'Uploading PI...';
 
 try {
-const safeAreaHtml = (area ? area.innerHTML : '').replace(/₹/g, '&#8377;');
-const fullHtmlDoc = `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Proforma Invoice - ${compInfo.fromCompany}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px;max-width:780px;margin:0 auto;color:#1e293b;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #cbd5e1;padding:7px;font-size:12px;text-align:left;}th{background:#EEF3FF;color:#1B3686;}.num{text-align:right;}</style></head><body>${safeAreaHtml}</body></html>`;
-const blob = new Blob([fullHtmlDoc], { type: 'text/html;charset=utf-8' });
-const path = `PI_AUTO_${ACTIVE_PI_COMPANY}_${ord.order_id}_${Date.now()}.html`;
+const svgDoc = buildPiSvgDocument(compInfo, toCustomerName, ord.order_id, rows);
+const blob = new Blob([svgDoc], { type: 'image/svg+xml' });
+const path = `PI_AUTO_${ACTIVE_PI_COMPANY}_${ord.order_id}_${Date.now()}.svg`;
 
 const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/glovemeds-docs/${path}`, {
 method: "POST",
-headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "text/html; charset=utf-8", "x-upsert": "true" },
+headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "image/svg+xml", "x-upsert": "true" },
 body: blob
 });
 if (!upRes.ok) throw new Error(await upRes.text());
