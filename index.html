@@ -57,8 +57,8 @@ nav button { background: none; border: none; font-size: 11px; font-weight: 600; 
 nav button.active { color: #1B3686; font-weight: 800; }
 .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; overflow-y: auto; }
 .modal-card { background: #fff; border-radius: 20px; padding: 20px; max-width: 410px; width: 100%; max-height: 90vh; overflow-y: auto; }
-.sub-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 14px; }
-.sub-tab-btn { padding: 8px 2px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 10px; font-weight: 700; color: #475569; cursor: pointer; position: relative; }
+.sub-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 14px; }
+.sub-tab-btn { padding: 7px 1px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font-size: 9px; font-weight: 700; color: #475569; cursor: pointer; position: relative; line-height: 1.2; }
 .sub-tab-btn.active { background: #1B3686; color: #fff; border-color: #1B3686; }
 .notif-dot { background: #dc2626; color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 99px; margin-left: 2px; }
 .filter-pills { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -172,6 +172,8 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 </div>
 <div style="display:flex; gap:5px;">
+<button id="headerAlertsBtn" type="button" onclick="openCustAlertsModal()" class="btn-header hidden" style="position:relative;">Alerts <span id="custUnreadAlertBadge" class="notif-dot hidden" style="margin-left:2px;">0</span></button>
+<button id="headerTourBtn" type="button" onclick="openAppTourModal(0)" class="btn-header hidden">Guide</button>
 <button id="switchFirmBtn" type="button" onclick="openSwitchFirmModal()" class="btn-header hidden">Firms</button>
 <button id="headerTransportBtn" type="button" onclick="openCustTransportModal()" class="btn-header hidden">Transport</button>
 <button id="headerPinBtn" type="button" onclick="openPinModal()" class="btn-header hidden">PIN</button>
@@ -273,9 +275,10 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <div class="sub-tabs">
 <button type="button" onclick="switchAdminTab('Orders')" id="admBtnOrders" class="sub-tab-btn active">Orders <span id="newOrderBadge" class="notif-dot hidden">0</span></button>
 <button type="button" onclick="switchAdminTab('Products')" id="admBtnProducts" class="sub-tab-btn">Products</button>
+<button type="button" onclick="switchAdminTab('Customers')" id="admBtnCustomers" class="sub-tab-btn">Customers <span id="newCustLoginBadge" class="notif-dot hidden" style="background:#2563EB;">0</span></button>
+<button type="button" onclick="switchAdminTab('Rates')" id="admBtnRates" class="sub-tab-btn">Rates</button>
 <button type="button" onclick="switchAdminTab('Upload')" id="admBtnUpload" class="sub-tab-btn">Invoice/LR</button>
 <button type="button" onclick="switchAdminTab('Payments')" id="admBtnPayments" class="sub-tab-btn">Payments</button>
-<button type="button" onclick="switchAdminTab('Customers')" id="admBtnCustomers" class="sub-tab-btn">Customers <span id="newCustLoginBadge" class="notif-dot hidden" style="background:#2563EB;">0</span></button>
 <button type="button" onclick="switchAdminTab('Alerts')" id="admBtnAlerts" class="sub-tab-btn">Alerts</button>
 </div>
 
@@ -571,55 +574,23 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 </div>
 
-<strong style="font-size:14px; display:block; margin-bottom:8px;">Registered Customers (<span id="filteredCustCount">0</span>)</strong>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+<strong style="font-size:14px;">Registered Customers (<span id="filteredCustCount">0</span>)</strong>
+<label style="font-size:11px; font-weight:700; color:#1B3686; cursor:pointer;">
+<input type="checkbox" id="custNewOnlyFilter" onchange="renderAdminCustomersList()" /> New Only
+</label>
+</div>
 <div id="adminCustomersList" style="margin-bottom:14px;"></div>
 
-<!-- EXCEL MASTER RATE SHEET (DOWNLOAD ALL CUSTOMERS & UPLOAD BULK RATES AT ONCE) -->
-<div class="item-card" style="background:#eff6ff; border-color:#93c5fd;">
-<strong style="font-size:14px; color:#1B3686;">Master Excel Rate Sheet (All Customers &times; All Products)</strong>
-<p style="font-size:11px; color:#334155; margin-top:3px;">Download one Excel file containing every customer and product rate. Edit rates in Excel and upload back to update all customers in 1 click.</p>
-<div class="grid-2" style="margin-top:8px;">
-<button type="button" onclick="downloadAllCustomerRatesExcel()" class="btn-sm" style="padding:10px; text-align:center;">1. Download Rate Excel (.xlsx)</button>
-<label class="btn-sm btn-green" style="padding:10px; text-align:center; cursor:pointer;">
-2. Upload Edited Excel
-<input id="uploadRatesExcelInput" type="file" accept=".xlsx,.xls,.csv" onchange="uploadAllCustomerRatesExcel(event)" style="display:none;" />
-</label>
-</div>
-<div id="excelRateUploadStatus" style="font-size:11px; color:#166534; font-weight:700; margin-top:6px;"></div>
-</div>
-
-<!-- SINGLE CUSTOMER RATE SHEET (QUICK EDIT) -->
-<div class="item-card" style="background:#f0fdf4; border-color:#bbf7d0;">
-<strong style="font-size:14px; color:#166534;">Single Customer Rate Sheet (Quick Edit)</strong>
-<p style="font-size:11px; color:#15803d; margin-top:3px;">Select a customer, filter/sort products below, enter rates, and click Save All Rates. Leave blank to show only MRP.</p>
-<label class="field-label">Select Customer</label>
-<select id="rateCustomerId" onchange="renderCustomerBulkRateGrid()" class="input-box"></select>
-
-<!-- SEARCH, SORT & CATEGORY FILTER PILLS FOR QUICK RATE EDIT -->
-<div style="margin-top:10px; background:#fff; border:1px solid #bbf7d0; border-radius:12px; padding:10px;">
-<div style="display:flex; gap:6px; align-items:center;">
-<input id="rateProdSearch" type="text" oninput="filterRateSheetRows()" placeholder="Search Latex, Nitrile, Surgical, Mask..." class="input-box" style="padding:7px 10px; font-size:12px;" />
-<select id="rateSortOrder" onchange="renderCustomerBulkRateGrid()" class="input-box" style="padding:7px 6px; font-size:11px; font-weight:700; width:auto;">
-<option value="default">Sort: Default</option>
-<option value="box_first">Sort: Box Range</option>
-<option value="loose_first">Sort: Loose Gloves</option>
-<option value="az">Sort: A → Z</option>
-<option value="za">Sort: Z → A</option>
-<option value="rate_set">Sort: Rated First</option>
-<option value="mrp_asc">Sort: MRP Low → High</option>
-<option value="mrp_desc">Sort: MRP High → Low</option>
-</select>
-<button type="button" onclick="clearRateSheetFilter()" class="btn-sm btn-tint" style="padding:7px 9px;">Clear</button>
-</div>
-<div id="rateCategoryPills" class="filter-pills" style="margin-top:8px; margin-bottom:0;"></div>
-</div>
-
-<div id="bulkCustomerRateGrid" style="margin-top:10px; background:#fff; border-radius:12px; padding:8px 10px; border:1px solid #bbf7d0;"></div>
-<label style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; color:#166534; margin-top:10px; cursor:pointer;">
-<input type="checkbox" id="notifyCustomerRateUpdateCb" checked />
-<span>Send notification to customer: "Your special rate is updated, please check"</span>
-</label>
-<button id="saveBulkRatesBtn" type="button" onclick="saveAllCustomerRates()" class="btn-primary" style="background:#15803d; margin-top:10px;">Save All Rates for Customer</button>
+<!-- MERGE 2 CUSTOMER ACCOUNTS (STAFF & OWNER WITH SEPARATE NUMBERS) -->
+<div class="item-card" style="background:#fefce8; border-color:#fde047;">
+<strong style="font-size:14px; color:#854d0e;">Merge 2 Customer Accounts (Staff + Owner)</strong>
+<p style="font-size:11px; color:#713f12; margin-top:3px;">If staff or owner logged in with a separate mobile number, merge the duplicate account into the main company account. Both numbers will access the main company.</p>
+<label class="field-label">1. Main Company Account (Keep this)</label>
+<select id="mergePrimaryCustId" class="input-box"></select>
+<label class="field-label">2. Duplicate / Staff Account (Merge into Main &amp; Remove Duplicate)</label>
+<select id="mergeSecondaryCustId" class="input-box"></select>
+<button type="button" onclick="mergeTwoCustomers()" class="btn-primary" style="background:#b45309; margin-top:10px;">Merge Selected Customers</button>
 </div>
 
 <!-- DISTRIBUTOR HANDOVER / RETAILER LIST -->
@@ -676,6 +647,57 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <select id="custAssignedPartner" class="input-box"></select>
 <button type="button" onclick="adminAddCustomer()" class="btn-primary">Save Customer Account</button>
 </div>
+</div>
+</div>
+
+<!-- ADMIN RATES TAB: MASTER EXCEL RATE SHEET & SINGLE CUSTOMER RATE SHEET -->
+<div id="admTabRates" class="hidden">
+<!-- EXCEL MASTER RATE SHEET (DOWNLOAD ALL CUSTOMERS & UPLOAD BULK RATES AT ONCE) -->
+<div class="item-card" style="background:#eff6ff; border-color:#93c5fd;">
+<strong style="font-size:14px; color:#1B3686;">Master Excel Rate Sheet (All Customers &times; All Products)</strong>
+<p style="font-size:11px; color:#334155; margin-top:3px;">Download one Excel file containing every customer and product rate. Edit rates in Excel and upload back to update all customers in 1 click.</p>
+<div class="grid-2" style="margin-top:8px;">
+<button type="button" onclick="downloadAllCustomerRatesExcel()" class="btn-sm" style="padding:10px; text-align:center;">1. Download Rate Excel (.xlsx)</button>
+<label class="btn-sm btn-green" style="padding:10px; text-align:center; cursor:pointer;">
+2. Upload Edited Excel
+<input id="uploadRatesExcelInput" type="file" accept=".xlsx,.xls,.csv" onchange="uploadAllCustomerRatesExcel(event)" style="display:none;" />
+</label>
+</div>
+<div id="excelRateUploadStatus" style="font-size:11px; color:#166534; font-weight:700; margin-top:6px;"></div>
+</div>
+
+<!-- SINGLE CUSTOMER RATE SHEET (QUICK EDIT) -->
+<div class="item-card" style="background:#f0fdf4; border-color:#bbf7d0;">
+<strong style="font-size:14px; color:#166534;">Single Customer Rate Sheet (Quick Edit)</strong>
+<p style="font-size:11px; color:#15803d; margin-top:3px;">Select a customer, filter/sort products below, enter rates, and click Save All Rates. Leave blank to show only MRP.</p>
+<label class="field-label">Select Customer</label>
+<select id="rateCustomerId" onchange="renderCustomerBulkRateGrid()" class="input-box"></select>
+
+<!-- SEARCH, SORT & CATEGORY FILTER PILLS FOR QUICK RATE EDIT -->
+<div style="margin-top:10px; background:#fff; border:1px solid #bbf7d0; border-radius:12px; padding:10px;">
+<div style="display:flex; gap:6px; align-items:center;">
+<input id="rateProdSearch" type="text" oninput="filterRateSheetRows()" placeholder="Search Latex, Nitrile, Surgical, Mask..." class="input-box" style="padding:7px 10px; font-size:12px;" />
+<select id="rateSortOrder" onchange="renderCustomerBulkRateGrid()" class="input-box" style="padding:7px 6px; font-size:11px; font-weight:700; width:auto;">
+<option value="default">Sort: Default</option>
+<option value="box_first">Sort: Box Range</option>
+<option value="loose_first">Sort: Loose Gloves</option>
+<option value="az">Sort: A → Z</option>
+<option value="za">Sort: Z → A</option>
+<option value="rate_set">Sort: Rated First</option>
+<option value="mrp_asc">Sort: MRP Low → High</option>
+<option value="mrp_desc">Sort: MRP High → Low</option>
+</select>
+<button type="button" onclick="clearRateSheetFilter()" class="btn-sm btn-tint" style="padding:7px 9px;">Clear</button>
+</div>
+<div id="rateCategoryPills" class="filter-pills" style="margin-top:8px; margin-bottom:0;"></div>
+</div>
+
+<div id="bulkCustomerRateGrid" style="margin-top:10px; background:#fff; border-radius:12px; padding:8px 10px; border:1px solid #bbf7d0;"></div>
+<label style="display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; color:#166534; margin-top:10px; cursor:pointer;">
+<input type="checkbox" id="notifyCustomerRateUpdateCb" checked />
+<span>Send notification to customer: "Your special rate is updated, please check"</span>
+</label>
+<button id="saveBulkRatesBtn" type="button" onclick="saveAllCustomerRates()" class="btn-primary" style="background:#15803d; margin-top:10px;">Save All Rates for Customer</button>
 </div>
 </div>
 
@@ -754,13 +776,58 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 </div>
 
-<!-- IMAGE ZOOM LIGHTBOX MODAL -->
+<!-- IMAGE ZOOM LIGHTBOX MODAL (WITH FINGER SWIPE LEFT/RIGHT) -->
 <div id="zoomModal" class="modal-bg hidden" onclick="if(event.target===this) closeZoomModal()">
 <div class="modal-card" style="text-align:center; max-width:440px;">
-<strong id="zoomTitle" style="color:#1B3686; font-size:15px; display:block; margin-bottom:10px;">Product View</strong>
+<strong id="zoomTitle" style="color:#1B3686; font-size:15px; display:block; margin-bottom:6px;">Product View</strong>
+<div style="font-size:11px; color:#64748b; margin-bottom:8px;">Swipe left or right on photo to view Front / Back / Detail</div>
+<div id="zoomSwipeArea" style="position:relative; touch-action:pan-y; user-select:none;">
 <img id="zoomMainImg" style="width:100%; max-height:360px; object-fit:contain; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;" />
-<div id="zoomThumbs" style="display:flex; justify-content:center; gap:8px; margin-top:10px;"></div>
+</div>
+<div id="zoomThumbs" style="display:flex; justify-content:center; gap:8px; margin-top:10px; flex-wrap:wrap;"></div>
 <button type="button" onclick="closeZoomModal()" class="btn-primary" style="background:#334155; margin-top:12px;">Close Zoom</button>
+</div>
+</div>
+
+<!-- IN-APP PROFORMA INVOICE (PI) VIEWER MODAL -->
+<div id="piViewerModal" class="modal-bg hidden" onclick="if(event.target===this) closePiViewerModal()">
+<div class="modal-card" style="max-width:520px; padding:16px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+<strong id="piViewerTitle" style="color:#1B3686; font-size:15px;">Proforma Invoice</strong>
+<button type="button" onclick="closePiViewerModal()" class="btn-sm btn-red" style="padding:4px 9px;">Close</button>
+</div>
+<div id="piViewerBody" style="overflow-x:auto; background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:8px;"></div>
+<div class="grid-2" style="margin-top:10px;">
+<button type="button" onclick="printInAppPiViewer()" class="btn-sm btn-tint" style="padding:10px; text-align:center;">Print / Save PDF</button>
+<button type="button" onclick="closePiViewerModal()" class="btn-sm" style="padding:10px; text-align:center;">Done</button>
+</div>
+</div>
+</div>
+
+<!-- CUSTOMER NOTIFICATIONS / ALERTS INBOX MODAL -->
+<div id="custAlertsModal" class="modal-bg hidden" onclick="if(event.target===this) closeCustAlertsModal()">
+<div class="modal-card" style="max-width:440px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+<strong style="color:#1B3686; font-size:16px;">Notifications &amp; Rate Updates</strong>
+<button type="button" onclick="closeCustAlertsModal()" class="btn-sm btn-tint" style="padding:4px 9px;">Close</button>
+</div>
+<div id="custAlertsInboxList"></div>
+</div>
+</div>
+
+<!-- FIRST-TIME CUSTOMER STEP-BY-STEP APP GUIDE + HOME SCREEN SHORTCUT -->
+<div id="appTourModal" class="modal-bg hidden" onclick="if(event.target===this) closeAppTourModal()">
+<div class="modal-card" style="max-width:420px;">
+<div style="text-align:center; margin-bottom:10px;">
+<div class="logo-badge" style="font-size:17px; padding:6px 15px; margin-bottom:6px;">GloveMeds Quick Guide</div>
+<div id="appTourStepBadge" style="font-size:11px; font-weight:800; color:#1B3686; text-transform:uppercase;">Step 1 of 6</div>
+</div>
+<div id="appTourContent" style="background:#EEF3FF; padding:14px; border-radius:14px; font-size:13px; color:#1e293b; line-height:1.6; min-height:145px;"></div>
+<div class="grid-2" style="margin-top:12px;">
+<button id="appTourPrevBtn" type="button" onclick="stepAppTour(-1)" class="btn-outline" style="margin-top:0;">&larr; Previous</button>
+<button id="appTourNextBtn" type="button" onclick="stepAppTour(1)" class="btn-primary" style="margin-top:0;">Next &rarr;</button>
+</div>
+<button type="button" onclick="closeAppTourModal()" style="width:100%; background:none; border:none; color:#64748b; font-size:12px; font-weight:700; margin-top:10px; cursor:pointer;">Skip Guide</button>
 </div>
 </div>
 
@@ -1184,9 +1251,28 @@ toggleAuthMode('picker');
 }
 }
 
+function normalizeMobile10(raw) {
+const digits = String(raw || '').replace(/\D/g, '');
+if (digits.length > 10 && digits.startsWith('91')) {
+return digits.slice(-10);
+}
+if (digits.length > 10 && digits.startsWith('0')) {
+return digits.replace(/^0+/, '').slice(-10);
+}
+return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+function normalizeExtraMobilesList(raw) {
+return String(raw || '')
+.split(',')
+.map(m => normalizeMobile10(m))
+.filter(Boolean)
+.join(', ');
+}
+
 /* MULTI-STAFF LOGIN WITH MOBILE + PIN & 3-WRONG-ATTEMPT LOCKOUT */
 async function handleLogin() {
-const mobile = document.getElementById('loginMobile').value.trim();
+const mobile = normalizeMobile10(document.getElementById('loginMobile').value);
 const pin = document.getElementById('loginPin').value.trim();
 const btn = document.getElementById('loginBtn');
 const err = document.getElementById('loginError');
@@ -1197,8 +1283,8 @@ btn.disabled = true; btn.textContent = 'Verifying...'; err.classList.add('hidden
 try {
 const allCustomers = await sbSelect('customers', '');
 const accountsForMobile = (allCustomers || []).filter(c => {
-const primaryMatch = String(c.mobile || '').trim() === mobile;
-const extras = String(c.extra_mobiles || '').split(',').map(m => m.trim()).filter(Boolean);
+const primaryMatch = normalizeMobile10(c.mobile) === mobile;
+const extras = String(c.extra_mobiles || '').split(',').map(m => normalizeMobile10(m)).filter(Boolean);
 const extraMatch = extras.includes(mobile);
 return primaryMatch || extraMatch;
 });
@@ -1262,20 +1348,20 @@ err.textContent = 'Error: ' + error.message; err.classList.remove('hidden');
 }
 
 async function handleSelfRegister() {
+const err = document.getElementById('regError');
+const btn = document.getElementById('regBtn');
 const name = document.getElementById('regName').value.trim();
-const mobile = document.getElementById('regMobile').value.trim();
+const mobile = normalizeMobile10(document.getElementById('regMobile').value);
 const pin = document.getElementById('regPin').value.trim();
-const extra_mobiles = document.getElementById('regExtraMobiles').value.trim();
+const extra_mobiles = normalizeExtraMobilesList(document.getElementById('regExtraMobiles').value);
 const category = getSelectedCategory('regCategory', 'regCustomCategory');
 if (!category) { err.textContent = 'Please select or write your Customer Category.'; err.classList.remove('hidden'); return; }
 const state = document.getElementById('regState').value;
 const city = document.getElementById('regCity').value.trim();
 const transport_name = document.getElementById('regTransport').value.trim();
-const err = document.getElementById('regError');
-const btn = document.getElementById('regBtn');
 
-if (!name || !mobile || !pin || !state || !city) {
-err.textContent = 'Please fill Company Name, Mobile, PIN, State, and City.';
+if (!name || mobile.length !== 10 || !pin || !state || !city) {
+err.textContent = 'Please enter Company Name, valid 10-digit Mobile, PIN, State, and City.';
 err.classList.remove('hidden');
 return;
 }
@@ -1313,10 +1399,15 @@ document.getElementById('userCompanyHeader').textContent = CURRENT_USER.company_
 document.getElementById('userStateBadge').textContent = CURRENT_USER.category + ' • ' + CURRENT_USER.state;
 document.getElementById('switchFirmBtn').classList.toggle('hidden', LINKED_FIRMS.length <= 1);
 
+const isAdmin = CURRENT_USER.category === 'Admin';
 const headerPinBtn = document.getElementById('headerPinBtn');
-if (headerPinBtn) headerPinBtn.classList.toggle('hidden', CURRENT_USER.category !== 'Admin');
+if (headerPinBtn) headerPinBtn.classList.toggle('hidden', !isAdmin);
 const headerTransportBtn = document.getElementById('headerTransportBtn');
-if (headerTransportBtn) headerTransportBtn.classList.toggle('hidden', CURRENT_USER.category === 'Admin');
+if (headerTransportBtn) headerTransportBtn.classList.toggle('hidden', isAdmin);
+const headerAlertsBtn = document.getElementById('headerAlertsBtn');
+if (headerAlertsBtn) headerAlertsBtn.classList.toggle('hidden', isAdmin);
+const headerTourBtn = document.getElementById('headerTourBtn');
+if (headerTourBtn) headerTourBtn.classList.toggle('hidden', isAdmin);
 
 if (CURRENT_USER.category === 'Admin') {
 document.getElementById('adminView').classList.remove('hidden');
@@ -1330,8 +1421,11 @@ ADMIN_POLL_TIMER = setInterval(() => loadAdminData(true), 15000);
 document.getElementById('customerView').classList.remove('hidden');
 document.getElementById('customerNav').classList.remove('hidden');
 loadCustomerData();
-if (isNewSignup) {
-document.getElementById('installGuideModal').classList.remove('hidden');
+const tourKey = 'gm_tour_seen_' + String(CURRENT_USER.customer_id);
+const seenBefore = localStorage.getItem(tourKey);
+if (isNewSignup || !seenBefore) {
+localStorage.setItem(tourKey, '1');
+openAppTourModal(0);
 }
 }
 }
@@ -1394,6 +1488,8 @@ return (a.target_state === 'All' || a.target_state.toLowerCase() === CURRENT_USE
 (a.target_category === 'All' || a.target_category === CURRENT_USER.category);
 });
 
+window.MY_ALERTS_CACHE = myAlerts;
+updateCustomerUnreadAlertBadge(myAlerts);
 renderAlerts(myAlerts);
 if ("Notification" in window && Notification.permission === "default") {
 Notification.requestPermission();
@@ -1436,18 +1532,127 @@ return `
 }).join('');
 }
 
+function getCustomerLastAlertSeenTs() {
+if (!CURRENT_USER) return 0;
+return Number(localStorage.getItem('gm_alert_seen_' + CURRENT_USER.customer_id) || 0);
+}
+
+function updateCustomerUnreadAlertBadge(list) {
+const badge = document.getElementById('custUnreadAlertBadge');
+if (!badge || !CURRENT_USER) return;
+const lastSeen = getCustomerLastAlertSeenTs();
+const unreadCount = (list || []).filter(a => new Date(a.created_at || 0).getTime() > lastSeen).length;
+if (unreadCount > 0) {
+badge.textContent = unreadCount;
+badge.classList.remove('hidden');
+} else {
+badge.classList.add('hidden');
+}
+}
+
+function openCustAlertsModal() {
+const list = window.MY_ALERTS_CACHE || [];
+const box = document.getElementById('custAlertsInboxList');
+if (!list.length) {
+box.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:20px 0;">No notifications yet.</p>';
+} else {
+box.innerHTML = list.map(a => {
+const dt = a.created_at ? new Date(a.created_at).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+return `
+<div class="alert-card" style="margin-bottom:8px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+<strong style="font-size:12px; color:#1B3686;">${a.title}</strong>
+<span style="font-size:10px; color:#64748b;">${dt}</span>
+</div>
+<p style="font-size:12px; color:#334155; margin-top:4px;">${a.message}</p>
+</div>`;
+}).join('');
+}
+if (CURRENT_USER) {
+localStorage.setItem('gm_alert_seen_' + CURRENT_USER.customer_id, String(Date.now()));
+updateCustomerUnreadAlertBadge(list);
+}
+document.getElementById('custAlertsModal').classList.remove('hidden');
+}
+
+function closeCustAlertsModal() {
+document.getElementById('custAlertsModal').classList.add('hidden');
+}
+
 function renderAlerts(list) {
 const box = document.getElementById('alertsSection');
 if (!list.length) { box.innerHTML = ''; return; }
-box.innerHTML = list.map(a => `
-<div class="alert-card">
-<div style="display:flex; justify-content:space-between; align-items:center;">
-<strong style="font-size:12px; color:#1B3686; text-transform:uppercase;">${a.title}</strong>
+const lastSeen = getCustomerLastAlertSeenTs();
+const recentUnread = list.filter(a => new Date(a.created_at || 0).getTime() > lastSeen);
+const toShow = recentUnread.length ? recentUnread.slice(0, 3) : list.slice(0, 2);
+box.innerHTML = toShow.map(a => {
+const isNew = new Date(a.created_at || 0).getTime() > lastSeen;
+return `
+<div class="alert-card" style="${isNew ? 'border-left-color:#15803d; background:#f0fdf4;' : ''}">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+<strong style="font-size:12px; color:#1B3686; text-transform:uppercase;">${isNew ? '🔔 NEW: ' : ''}${a.title}</strong>
 ${a.offer_code ? `<span style="background:#1B3686; color:#fff; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:700;">${a.offer_code}</span>` : ''}
 </div>
 <p style="font-size:12px; color:#334155; margin-top:4px;">${a.message}</p>
-</div>`).join('');
+</div>`;
+}).join('') + (list.length > toShow.length ? `<div style="text-align:right; margin-bottom:8px;"><button type="button" onclick="openCustAlertsModal()" class="btn-sm btn-tint" style="font-size:10px; padding:4px 9px;">View All ${list.length} Notifications</button></div>` : '');
 }
+
+const APP_TOUR_STEPS = [
+{
+title: 'Step 1 of 6: Save App Icon on Phone Home Screen',
+body: '<b>Save GloveMeds on your phone screen</b> so you never need to scan QR or search the link again:<br/><br/>• <b>Android (Chrome):</b> Tap the <b>3 dots (⋮)</b> at top-right &rarr; tap <b>Add to Home screen</b>.<br/>• <b>iPhone (Safari):</b> Tap <b>Share (&#9109;)</b> at bottom &rarr; tap <b>Add to Home Screen</b>.'
+},
+{
+title: 'Step 2 of 6: Box Range & Loose Range Tabs',
+body: 'At the bottom bar, you have two product tabs:<br/><br/>• <b>Box Tab:</b> For Box packing items (1 Carton = 20 Boxes per size).<br/>• <b>Loose Tab:</b> For Loose Gloves &amp; Face Masks (Gunny / Bag packing).<br/><br/>Tap any product photo to zoom &amp; swipe left/right to see front &amp; back.'
+},
+{
+title: 'Step 3 of 6: How to Enter Quantity & Place Order',
+body: 'Under each product, you will see size boxes (<b>XS, S, M, L, XL</b> or <b>Free Size</b>):<br/><br/>1. Simply type the number of <b>Cartons / Gunnies</b> in the size box you want.<br/>2. Total pieces &amp; estimated amount calculate automatically below.<br/>3. Tap <b>Cart</b> at the bottom, add any dispatch note, and press <b>Confirm &amp; Send Order</b>.'
+},
+{
+title: 'Step 4 of 6: Invoices, Proforma (PI) & LR Vault',
+body: 'Tap <b>Invoices/LR</b> in the bottom menu:<br/><br/>• View your <b>Proforma Invoice (PI)</b> directly inside the app and tap <b>PI Feedback</b> to approve or request changes.<br/>• Download your <b>GST Invoice</b> &amp; <b>Transport LR Docket</b> anytime.'
+},
+{
+title: 'Step 5 of 6: Order History & 1-Click Repeat Order',
+body: 'Tap <b>Orders</b> in the bottom menu to check live status (<i>Pending Dispatch, Proforma Sent, Partially Dispatched, Dispatched</i>).<br/><br/>Want to order the same items again? Just tap <b>Repeat Order</b> and all items load into your Cart automatically!'
+},
+{
+title: 'Step 6 of 6: Transport & Rate Notifications',
+body: '• Tap <b>Transport</b> in the top blue bar anytime to update your preferred Transport Name or Delivery City.<br/>• Tap <b>Alerts</b> in the top blue bar to see new rate updates, offers &amp; dispatch messages even if you were logged out earlier.'
+}
+];
+
+let CURRENT_TOUR_IDX = 0;
+
+function openAppTourModal(stepIdx = 0) {
+CURRENT_TOUR_IDX = Math.max(0, Math.min(APP_TOUR_STEPS.length - 1, stepIdx));
+const step = APP_TOUR_STEPS[CURRENT_TOUR_IDX];
+document.getElementById('appTourStepBadge').textContent = step.title;
+document.getElementById('appTourContent').innerHTML = step.body;
+const prevBtn = document.getElementById('appTourPrevBtn');
+const nextBtn = document.getElementById('appTourNextBtn');
+if (prevBtn) prevBtn.style.visibility = CURRENT_TOUR_IDX === 0 ? 'hidden' : 'visible';
+if (nextBtn) nextBtn.textContent = CURRENT_TOUR_IDX === APP_TOUR_STEPS.length - 1 ? 'Start Ordering ✓' : 'Next →';
+document.getElementById('appTourModal').classList.remove('hidden');
+}
+
+function stepAppTour(delta) {
+const next = CURRENT_TOUR_IDX + delta;
+if (next >= APP_TOUR_STEPS.length) {
+closeAppTourModal();
+return;
+}
+openAppTourModal(next);
+}
+
+function closeAppTourModal() {
+document.getElementById('appTourModal').classList.add('hidden');
+}
+
+let ZOOM_STATE = { pid: '', index: 0, total: 1 };
 
 function openZoomGallery(pid, startIndex = 0) {
 const prod = PRODUCTS.find(p => p.product_id === pid);
@@ -1457,14 +1662,35 @@ const imgs = [
 ...(prod.image_back_url ? [{ label: 'Back', url: prod.image_back_url }] : []),
 ...(prod.image_extra_url ? [{ label: 'Detail', url: prod.image_extra_url }] : [])
 ];
-const active = imgs[startIndex] || imgs[0];
-document.getElementById('zoomTitle').textContent = `${prod.name} (${active.label})`;
+const safeIdx = ((startIndex % imgs.length) + imgs.length) % imgs.length;
+ZOOM_STATE = { pid, index: safeIdx, total: imgs.length };
+const active = imgs[safeIdx] || imgs[0];
+document.getElementById('zoomTitle').textContent = `${prod.name} (${active.label} • ${safeIdx + 1}/${imgs.length})`;
 document.getElementById('zoomMainImg').src = active.url;
 document.getElementById('zoomThumbs').innerHTML = imgs.map((im, idx) => `
-<button type="button" onclick="openZoomGallery('${pid}', ${idx})" class="btn-sm ${idx === startIndex ? '' : 'btn-tint'}">${im.label}</button>
+<button type="button" onclick="openZoomGallery('${pid}', ${idx})" class="btn-sm ${idx === safeIdx ? '' : 'btn-tint'}">${im.label}</button>
 `).join('');
 document.getElementById('zoomModal').classList.remove('hidden');
 }
+
+(function attachZoomSwipe() {
+let touchStartX = 0;
+let touchEndX = 0;
+const area = document.getElementById('zoomSwipeArea');
+if (!area) return;
+area.addEventListener('touchstart', e => {
+if (e.changedTouches && e.changedTouches.length) touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+area.addEventListener('touchend', e => {
+if (!e.changedTouches || !e.changedTouches.length) return;
+touchEndX = e.changedTouches[0].screenX;
+const diff = touchEndX - touchStartX;
+if (Math.abs(diff) > 35 && ZOOM_STATE.total > 1) {
+if (diff < 0) openZoomGallery(ZOOM_STATE.pid, ZOOM_STATE.index + 1);
+else openZoomGallery(ZOOM_STATE.pid, ZOOM_STATE.index - 1);
+}
+}, { passive: true });
+})();
 
 function closeZoomModal() { document.getElementById('zoomModal').classList.add('hidden'); }
 
@@ -1857,9 +2083,17 @@ function renderInvoices(list) {
 const box = document.getElementById('invoiceList');
 if (!list.length) { box.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No invoices or LR dockets uploaded yet.</p>'; return; }
 box.innerHTML = list.map(inv => {
+const isAutoPi = String(inv.invoice_no || '').startsWith('PI-');
 const titleText = inv.invoice_no
-? 'Invoice #' + inv.invoice_no
+? (isAutoPi ? 'Proforma Invoice #' + inv.invoice_no : 'Invoice #' + inv.invoice_no)
 : (inv.proforma_pdf_url && !inv.invoice_pdf_url && !inv.lr_copy_url ? 'Proforma Invoice' : 'Transport / Dispatch Document');
+
+const pi1Btn = inv.proforma_pdf_url
+? (String(inv.proforma_pdf_url).endsWith('.svg') || String(inv.proforma_pdf_url).endsWith('.html')
+? `<button type="button" onclick="openInAppPiViewer('${inv.proforma_pdf_url}', '${(inv.invoice_no || 'Proforma Invoice').replace(/'/g, "\\'")}')" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI</button>`
+: `<a href="${inv.proforma_pdf_url}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 1</a>`)
+: '';
+
 return `
 <div class="item-card">
 <div style="display:flex; justify-content:space-between;">
@@ -1868,7 +2102,7 @@ return `
 </div>
 <p style="font-size:12px; color:#475569; margin:6px 0;">Amount: <b>₹${inv.amount || 0}</b> (${inv.credit_days === 'Advance' ? 'Advance' : (inv.credit_days || 15) + ' Days'}) • Transport: <b>${inv.transporter || 'N/A'}</b></p>
 <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
-${inv.proforma_pdf_url ? `<a href="${inv.proforma_pdf_url}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 1</a>` : ''}
+${pi1Btn}
 ${inv.proforma_pdf_url_2 ? `<a href="${inv.proforma_pdf_url_2}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 2</a>` : ''}
 ${inv.invoice_pdf_url ? `<a href="${inv.invoice_pdf_url}" target="_blank" class="btn-sm" style="flex:1; text-align:center;">View Invoice 1</a>` : ''}
 ${inv.invoice_pdf_url_2 ? `<a href="${inv.invoice_pdf_url_2}" target="_blank" class="btn-sm" style="flex:1; text-align:center;">View Invoice 2</a>` : ''}
@@ -1878,6 +2112,44 @@ ${(inv.proforma_pdf_url || inv.proforma_pdf_url_2) ? `<button type="button" oncl
 </div>
 </div>`;
 }).join('');
+}
+
+async function openInAppPiViewer(url, titleLabel) {
+const modal = document.getElementById('piViewerModal');
+const titleEl = document.getElementById('piViewerTitle');
+const bodyEl = document.getElementById('piViewerBody');
+if (!modal || !bodyEl) return;
+titleEl.textContent = titleLabel || 'Proforma Invoice';
+bodyEl.innerHTML = '<div style="padding:20px; text-align:center; font-size:12px; color:#64748b;">Loading Proforma Invoice...</div>';
+modal.classList.remove('hidden');
+
+try {
+if (String(url).endsWith('.svg')) {
+bodyEl.innerHTML = `<img src="${url}" style="width:100%; height:auto; display:block; border-radius:6px;" />`;
+} else {
+const res = await fetch(url);
+const txt = await res.text();
+const match = txt.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+bodyEl.innerHTML = match ? match[1] : txt;
+}
+} catch (err) {
+bodyEl.innerHTML = `<div style="padding:16px; color:#dc2626; font-size:12px;">Unable to preview inline. <a href="${url}" target="_blank">Open in Browser</a></div>`;
+}
+}
+
+function closePiViewerModal() {
+document.getElementById('piViewerModal').classList.add('hidden');
+}
+
+function printInAppPiViewer() {
+const bodyEl = document.getElementById('piViewerBody');
+if (!bodyEl) return;
+const w = window.open('', '_blank');
+if (!w) { window.print(); return; }
+w.document.write(`<!DOCTYPE html><html><head><title>Proforma Invoice</title><style>body{font-family:sans-serif;padding:16px;}img{max-width:100%;height:auto;}</style></head><body>${bodyEl.innerHTML}</body></html>`);
+w.document.close();
+w.focus();
+setTimeout(() => w.print(), 300);
 }
 
 let MY_ORDERS_CACHE = [];
@@ -2256,7 +2528,12 @@ loadAdminData();
 
 async function acknowledgeCustomerLogins() {
 try {
-await sbPatch('alerts', 'target_customer_id=eq.ADMIN_LOGIN_LOG', { offer_code: 'LOGIN_SEEN' });
+const custLoginBadge = document.getElementById('newCustLoginBadge');
+const custLoginBanner = document.getElementById('adminCustomerLoginAlert');
+if (custLoginBadge) custLoginBadge.classList.add('hidden');
+if (custLoginBanner) custLoginBanner.classList.add('hidden');
+window.LAST_UNSEEN_LOGINS = 0;
+await sbPatch('alerts', 'target_customer_id=eq.ADMIN_LOGIN_LOG&offer_code=in.(LOGIN_NEW,NEW_REG)', { offer_code: 'LOGIN_SEEN' });
 loadAdminData();
 } catch (err) { alert('Error: ' + err.message); }
 }
@@ -2313,12 +2590,27 @@ const fState = document.getElementById('custFilterState').value;
 const fCat = document.getElementById('custFilterCategory').value;
 const partners = ADMIN_CUSTOMERS.filter(c => ['Distributor', 'Stockist', 'Dealer'].includes(c.category));
 
+const newOnly = !!document.getElementById('custNewOnlyFilter')?.checked;
+const sevenDaysMs = 7 * 86400000;
+const nowMs = Date.now();
+
+const isNewCustomerRecord = (c) => {
+if (!c.created_at) return false;
+return (nowMs - new Date(c.created_at).getTime()) <= sevenDaysMs;
+};
+
 const filtered = ADMIN_CUSTOMERS.filter(c => {
 const matchState = fState === 'All' || c.state === fState;
 const matchCat = fCat === 'All' || c.category === fCat;
+const matchNew = !newOnly || isNewCustomerRecord(c);
 const hay = `${c.company_name} ${c.mobile} ${c.extra_mobiles || ''} ${c.city || ''} ${c.state} ${c.dispatch_remark || ''}`.toLowerCase();
 const matchQ = !q || hay.includes(q);
-return matchState && matchCat && matchQ;
+return matchState && matchCat && matchNew && matchQ;
+}).sort((a, b) => {
+const aNew = isNewCustomerRecord(a) ? 0 : 1;
+const bNew = isNewCustomerRecord(b) ? 0 : 1;
+if (aNew !== bNew) return aNew - bNew;
+return String(a.company_name || '').localeCompare(String(b.company_name || ''));
 });
 
 document.getElementById('filteredCustCount').textContent = filtered.length;
@@ -2337,23 +2629,88 @@ const isLocked = c.is_locked === true || (Number(c.failed_attempts) || 0) >= 3;
 const lockBadge = isLocked
 ? `<span style="background:#fee2e2; color:#b91c1c; font-size:9px; font-weight:800; padding:2px 6px; border-radius:99px; margin-left:5px;">LOCKED</span>`
 : '';
+const newCustBadge = isNewCustomerRecord(c)
+? `<span style="background:#dcfce7; color:#166534; font-size:9px; font-weight:800; padding:2px 6px; border-radius:99px; margin-left:5px;">NEW</span>`
+: '';
+const custRateCount = ADMIN_RATES.filter(r => r.customer_id === c.customer_id).length;
 return `
-<div class="item-card" style="padding:12px 14px; margin-bottom:8px; border-color:${isLocked ? '#fca5a5' : '#e2e8f0'};">
+<div class="item-card" style="padding:12px 14px; margin-bottom:8px; border-color:${isLocked ? '#fca5a5' : (isNewCustomerRecord(c) ? '#86efac' : '#e2e8f0')};">
 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
 <div>
-<strong style="font-size:13px;">${c.company_name}${lockBadge}</strong>
+<strong style="font-size:13px;">${c.company_name}${newCustBadge}${lockBadge}</strong>
 <div style="font-size:11px; color:#64748b;">Mob: ${c.mobile}${c.extra_mobiles ? ' / ' + c.extra_mobiles : ''} • PIN: <b>${c.pin || '----'}</b> • <b>${c.category}</b> • ${c.city ? c.city + ', ' : ''}${c.state}</div>
-<div style="font-size:11px; color:#475569; margin-top:2px;">Transport: <b>${c.transport_name || 'N/A'}</b></div>
+<div style="font-size:11px; color:#475569; margin-top:2px;">Transport: <b>${c.transport_name || 'N/A'}</b> • Custom Rates: <b>${custRateCount}</b></div>
 ${c.dispatch_remark ? `<div style="font-size:11px; color:#92400e; background:#fffbeb; padding:3px 7px; border-radius:6px; margin-top:4px;"><b>Note:</b> ${c.dispatch_remark}</div>` : ''}
 </div>
-<div style="display:flex; flex-direction:column; gap:4px;">
+<div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
 <button type="button" onclick="openEditCustomerModal('${c.customer_id}')" class="btn-sm btn-tint">Edit</button>
+<button type="button" onclick="jumpToCustomerRates('${c.customer_id}')" class="btn-sm btn-green">Rate Update</button>
 <button type="button" onclick="openAdminResetPinModal('${c.customer_id}')" class="btn-sm ${isLocked ? 'btn-red' : 'btn-amber'}">${isLocked ? 'Unlock / PIN' : 'Reset PIN'}</button>
 </div>
 </div>
 ${assignDropdown}
 </div>`;
 }).join('') : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:16px 0;">No matching customers found.</p>';
+
+const mergeOpts = `<option value="">-- Select Customer --</option>` + ADMIN_CUSTOMERS.map(c =>
+`<option value="${c.customer_id}">${c.company_name} (${c.mobile}${c.city ? ' • ' + c.city : ''})</option>`
+).join('');
+const m1 = document.getElementById('mergePrimaryCustId');
+const m2 = document.getElementById('mergeSecondaryCustId');
+if (m1) m1.innerHTML = mergeOpts;
+if (m2) m2.innerHTML = mergeOpts;
+}
+
+function jumpToCustomerRates(cid) {
+switchAdminTab('Rates');
+const sel = document.getElementById('rateCustomerId');
+if (sel) {
+sel.value = cid;
+renderCustomerBulkRateGrid();
+sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+}
+
+async function mergeTwoCustomers() {
+const primaryId = document.getElementById('mergePrimaryCustId')?.value;
+const secondaryId = document.getElementById('mergeSecondaryCustId')?.value;
+if (!primaryId || !secondaryId) { alert('Select both the Main account and the Duplicate/Staff account.'); return; }
+if (primaryId === secondaryId) { alert('Please select two different customer accounts.'); return; }
+
+const mainCust = ADMIN_CUSTOMERS.find(c => c.customer_id === primaryId);
+const dupCust = ADMIN_CUSTOMERS.find(c => c.customer_id === secondaryId);
+if (!mainCust || !dupCust) return;
+
+if (!confirm(`Merge "${dupCust.company_name}" (${dupCust.mobile}) into "${mainCust.company_name}" (${mainCust.mobile})?
+
+All orders, invoices, and mobile numbers from ${dupCust.company_name} will move to ${mainCust.company_name}, and the duplicate entry will be removed.`)) {
+return;
+}
+
+try {
+const allNums = new Set([
+normalizeMobile10(mainCust.mobile),
+...String(mainCust.extra_mobiles || '').split(',').map(m => normalizeMobile10(m)).filter(Boolean),
+normalizeMobile10(dupCust.mobile),
+...String(dupCust.extra_mobiles || '').split(',').map(m => normalizeMobile10(m)).filter(Boolean)
+]);
+allNums.delete(normalizeMobile10(mainCust.mobile));
+const mergedExtras = Array.from(allNums).filter(Boolean).join(', ');
+
+await sbPatch('customers', `customer_id=eq.${encodeURIComponent(primaryId)}`, { extra_mobiles: mergedExtras });
+await sbPatch('orders', `customer_id=eq.${encodeURIComponent(secondaryId)}`, {
+customer_id: primaryId,
+company_name: mainCust.company_name + (mainCust.city ? ` (${mainCust.city})` : '')
+});
+await sbPatch('invoices_lr', `customer_id=eq.${encodeURIComponent(secondaryId)}`, { customer_id: primaryId });
+await sbDelete('customer_rates', `customer_id=eq.${encodeURIComponent(secondaryId)}`);
+await sbDelete('customers', `customer_id=eq.${encodeURIComponent(secondaryId)}`);
+
+alert(`Merged successfully! Both mobile numbers now access ${mainCust.company_name}.`);
+loadAdminData();
+} catch (err) {
+alert('Merge error: ' + err.message);
+}
 }
 
 function previewSelectedMedia(inputId, previewBoxId, type) {
@@ -2585,8 +2942,8 @@ const cid = document.getElementById('editCustId').value;
 try {
 await sbPatch('customers', `customer_id=eq.${encodeURIComponent(cid)}`, {
 company_name: document.getElementById('editCustName').value.trim(),
-mobile: document.getElementById('editCustMobile').value.trim(),
-extra_mobiles: document.getElementById('editCustExtraMobiles').value.trim(),
+mobile: normalizeMobile10(document.getElementById('editCustMobile').value),
+extra_mobiles: normalizeExtraMobilesList(document.getElementById('editCustExtraMobiles').value),
 category: getSelectedCategory('editCustCategory', 'editCustCustomCategory') || 'Retailer',
 city: document.getElementById('editCustCity').value.trim(),
 transport_name: document.getElementById('editCustTransport').value.trim(),
@@ -3079,17 +3436,17 @@ btn.disabled = false; btn.textContent = 'Upload to Customer Vault & Notify';
 
 async function adminAddCustomer() {
 const name = document.getElementById('custName').value.trim();
-const mobile = document.getElementById('custMobile').value.trim();
+const mobile = normalizeMobile10(document.getElementById('custMobile').value);
 const pin = document.getElementById('custPin').value.trim();
 const category = getSelectedCategory('custCategory', 'custCustomCategory');
 const state = document.getElementById('custState').value;
 const city = document.getElementById('custCity').value.trim();
-if (!name || !mobile || !pin || !category || !state || !city) { alert('Fill Company, Mobile, PIN, Category, State, and City.'); return; }
+if (!name || mobile.length !== 10 || !pin || !category || !state || !city) { alert('Fill Company, 10-digit Mobile, PIN, Category, State, and City.'); return; }
 try {
 await sbInsert('customers', {
 customer_id: 'CUST-' + Math.floor(1000 + Math.random() * 9000),
 company_name: name, mobile, pin,
-extra_mobiles: document.getElementById('custExtraMobiles').value.trim(),
+extra_mobiles: normalizeExtraMobilesList(document.getElementById('custExtraMobiles').value),
 category,
 state, city,
 transport_name: document.getElementById('custTransport').value.trim(),
@@ -3131,9 +3488,11 @@ filterBar.classList.toggle('hidden', name !== 'BoxRange' && name !== 'LooseGlove
 }
 
 function switchAdminTab(name) {
-['Orders', 'Products', 'Upload', 'Payments', 'Customers', 'Alerts'].forEach(t => {
-document.getElementById('admTab' + t).classList.toggle('hidden', t !== name);
-document.getElementById('admBtn' + t).classList.toggle('active', t === name);
+['Orders', 'Products', 'Customers', 'Rates', 'Upload', 'Payments', 'Alerts'].forEach(t => {
+const tabEl = document.getElementById('admTab' + t);
+const btnEl = document.getElementById('admBtn' + t);
+if (tabEl) tabEl.classList.toggle('hidden', t !== name);
+if (btnEl) btnEl.classList.toggle('active', t === name);
 });
 }
 
@@ -3204,22 +3563,43 @@ if (prev && ADMIN_ORDERS.some(o => o.order_id === prev)) sel.value = prev;
 function getPiCompanyHeaderInfo(code) {
 if (code === 'TM') {
 return {
-fromCompany: 'Toonbrands',
+fromCompany: 'Toonbrands Solutions Pvt Ltd',
 gstLabel: '18% GST',
-ruleText: '18% GST • All products made in Toonbrands company'
+ruleText: '18% GST • All products made in Toonbrands Solutions Pvt Ltd',
+bank: {
+accountName: 'Toonbrands Solutions Pvt Ltd',
+bankName: 'ICICI Bank',
+accountNo: '623805031796',
+ifsc: 'ICIC0006238',
+branch: 'Lower Parel'
+}
 };
 }
 if (code === 'SW') {
 return {
-fromCompany: 'Superwork',
+fromCompany: 'Superwork Industries',
 gstLabel: '18% GST',
-ruleText: '18% GST • Superwork company'
+ruleText: '18% GST • Superwork Industries',
+bank: {
+accountName: 'Superwork Industries',
+bankName: 'ICICI Bank',
+accountNo: '623805034378',
+ifsc: 'ICIC0006238',
+branch: 'Lower Parel'
+}
 };
 }
 return {
 fromCompany: 'MVA Healthcare',
 gstLabel: '5% GST',
-ruleText: '5% GST • All products made in MVA Healthcare company'
+ruleText: '5% GST • All products made in MVA Healthcare company',
+bank: {
+accountName: 'MVA Healthcare',
+bankName: 'Yes Bank',
+accountNo: '022083900001809',
+ifsc: 'YESB0000220',
+branch: 'Lower Parel'
+}
 };
 }
 
@@ -3567,6 +3947,12 @@ box.innerHTML = `
 <div>Total GST: <b>₹${totalGst.toFixed(2)}</b></div>
 <div style="font-size:14px; color:#1B3686;">Final Amount with GST: <b>₹${grandTotal.toFixed(2)}</b></div>
 </div>
+<div style="margin-top:10px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:11px; color:#1e293b;">
+<strong style="color:#1B3686; display:block; margin-bottom:4px;">Company's Bank Details</strong>
+<div>Account Name: <b>${compInfo.bank.accountName}</b></div>
+<div>Bank Name: <b>${compInfo.bank.bankName}</b> • Branch: <b>${compInfo.bank.branch}</b></div>
+<div>A/c No.: <b>${compInfo.bank.accountNo}</b> • IFS Code: <b>${compInfo.bank.ifsc}</b></div>
+</div>
 </div>`;
 }
 
@@ -3581,8 +3967,8 @@ return String(str || '')
 function buildPiSvgDocument(compInfo, toCustomerName, orderId, rows) {
 const rowHeight = 36;
 const headerHeight = 120;
-const footerHeight = 110;
-const svgHeight = Math.max(420, headerHeight + 34 + (rows.length * rowHeight) + footerHeight);
+const footerHeight = 175;
+const svgHeight = Math.max(480, headerHeight + 34 + (rows.length * rowHeight) + footerHeight);
 const svgWidth = 820;
 
 let subTotal = 0;
@@ -3608,6 +3994,7 @@ return `${bg}
 }).join('');
 
 const footerY = headerHeight + 34 + (rows.length * rowHeight) + 22;
+const bankY = footerY + 56;
 
 return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">
@@ -3631,6 +4018,11 @@ return `<?xml version="1.0" encoding="UTF-8"?>
 <text x="${svgWidth - 42}" y="${footerY}" font-family="sans-serif" font-size="12" text-anchor="end" fill="#334155">Taxable Amount: <tspan font-weight="700">₹${subTotal.toLocaleString('en-IN')}</tspan></text>
 <text x="${svgWidth - 42}" y="${footerY + 20}" font-family="sans-serif" font-size="12" text-anchor="end" fill="#334155">Total GST: <tspan font-weight="700">₹${totalGst.toFixed(2)}</tspan></text>
 <text x="${svgWidth - 42}" y="${footerY + 44}" font-family="sans-serif" font-size="15" font-weight="800" text-anchor="end" fill="#1B3686">Final Amount with GST: ₹${grandTotal.toFixed(2)}</text>
+<rect x="42" y="${bankY}" width="${svgWidth - 84}" height="76" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="54" y="${bankY + 18}" font-family="sans-serif" font-size="11" font-weight="800" fill="#1B3686">Company's Bank Details</text>
+<text x="54" y="${bankY + 35}" font-family="sans-serif" font-size="11" fill="#1e293b">Account Name: <tspan font-weight="700">${escapeXml(compInfo.bank.accountName)}</tspan></text>
+<text x="54" y="${bankY + 51}" font-family="sans-serif" font-size="11" fill="#1e293b">Bank Name: <tspan font-weight="700">${escapeXml(compInfo.bank.bankName)}</tspan> • Branch: <tspan font-weight="700">${escapeXml(compInfo.bank.branch)}</tspan></text>
+<text x="54" y="${bankY + 67}" font-family="sans-serif" font-size="11" fill="#1e293b">A/c No.: <tspan font-weight="700">${escapeXml(compInfo.bank.accountNo)}</tspan> • IFS Code: <tspan font-weight="700">${escapeXml(compInfo.bank.ifsc)}</tspan></text>
 </svg>`;
 }
 
