@@ -268,6 +268,10 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <button type="button" onclick="markAllOrdersSeen()" class="btn-sm btn-red">Acknowledge</button>
 </div>
 
+<div id="adminOnlinePresenceStrip" style="background:#ecfdf5; border:1px solid #86efac; border-radius:12px; padding:8px 12px; margin-bottom:10px; font-size:11px; color:#065f46; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+<span><b>🟢 Live Online Customers:</b> <span id="adminOnlineCustomersNames">None active right now</span></span>
+<span style="font-size:10px; color:#047857;">Safe to update when empty</span>
+</div>
 <div id="adminCustomerLoginAlert" class="new-order-banner hidden" style="background:#EEF3FF; border-color:#93c5fd; border-left-color:#1B3686;">
 <div>
 <strong style="font-size:12px; color:#1B3686;">NEW CUSTOMER LOGIN / SIGN-UP ACTIVITY!</strong>
@@ -569,12 +573,15 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <!-- ADMIN 5: CUSTOMERS (SEARCH, FILTER, MULTI-COMPANY, BULK RATES, HANDOVER) -->
 <div id="admTabCustomers" class="hidden">
 <!-- SEARCH & FILTER CUSTOMERS -->
-<div class="item-card" style="background:#f8fafc;">
-<strong style="font-size:14px; color:#1B3686;">Search &amp; Filter Customers</strong>
-<input id="custSearchInput" type="text" oninput="renderAdminCustomersList()" placeholder="Search firm name, mobile, city, or remark..." class="input-box" style="margin-top:8px;" />
-<div class="grid-2" style="margin-top:8px;">
-<select id="custFilterState" onchange="renderAdminCustomersList()" class="input-box state-dropdown-all"></select>
-<select id="custFilterCategory" onchange="renderAdminCustomersList()" class="input-box category-dropdown-all"></select>
+<div class="item-card" style="background:#f8fafc; padding:10px 12px; margin-bottom:10px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+<strong style="font-size:13px; color:#1B3686;">Search &amp; Filter Customers</strong>
+<div id="adminLiveOnlineCustomersBar" style="font-size:10px; font-weight:700; color:#15803d; background:#dcfce7; padding:3px 8px; border-radius:99px;">Online: Checking...</div>
+</div>
+<input id="custSearchInput" type="text" oninput="renderAdminCustomersList()" placeholder="Type customer name (e.g. SU for Survir goods), mobile, city..." class="input-box" style="margin-top:7px; padding:8px 10px; font-size:13px;" />
+<div class="grid-2" style="margin-top:7px;">
+<select id="custFilterState" onchange="renderAdminCustomersList()" class="input-box state-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
+<select id="custFilterCategory" onchange="renderAdminCustomersList()" class="input-box category-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
 </div>
 </div>
 
@@ -674,7 +681,10 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <div class="item-card" style="background:#f0fdf4; border-color:#bbf7d0;">
 <strong style="font-size:14px; color:#166534;">Single Customer Rate Sheet (Quick Edit)</strong>
 <p style="font-size:11px; color:#15803d; margin-top:3px;">Select a customer, filter/sort products below, enter rates, and click Save All Rates. Leave blank to show only MRP.</p>
-<label class="field-label">Select Customer</label>
+<label class="field-label">Quick Type Customer Name to Highlight (e.g. SU → Survir goods)</label>
+<input id="rateCustQuickType" type="text" oninput="onRateCustomerQuickType()" placeholder="Type customer name to highlight..." class="input-box" style="padding:8px 10px; font-size:12px; margin-bottom:6px;" />
+<div id="rateCustQuickMatches" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;"></div>
+<label class="field-label" style="margin-top:4px;">Select Customer</label>
 <select id="rateCustomerId" onchange="renderCustomerBulkRateGrid()" class="input-box"></select>
 
 <!-- SEARCH, SORT & CATEGORY FILTER PILLS FOR QUICK RATE EDIT -->
@@ -2630,6 +2640,7 @@ const ORDER_STATUS_OPTIONS = [
 ];
 
 renderAdminOrdersList();
+if (typeof refreshOnlineCustomersDisplay === 'function') refreshOnlineCustomersDisplay();
 
 if (isBackgroundPoll) return;
 
@@ -2805,11 +2816,57 @@ loadAdminData();
 } catch (err) { alert('Cancel error: ' + err.message); }
 }
 
+function highlightSearchMatch(text, query) {
+const raw = String(text || '');
+const q = String(query || '').trim();
+if (!q) return raw;
+const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+return raw.replace(new RegExp(`(${escaped})`, 'ig'), '<mark style="background:#fef08a; color:#854d0e; padding:0 2px; border-radius:3px; font-weight:800;">$1</mark>');
+}
+
+function getOnlineCustomerIdsSet() {
+const now = Date.now();
+const onlineSet = new Set();
+(window.ADMIN_LOGIN_LOGS_CACHE || []).forEach(l => {
+const ts = new Date(l.created_at || 0).getTime();
+if (!ts || (now - ts) > 15 * 60 * 1000) return;
+const msg = String(l.message || '');
+const mobMatch = msg.match(/Mob:\s*([0-9]+)/i);
+if (mobMatch && mobMatch[1]) {
+const norm = normalizeMobile10(mobMatch[1]);
+ADMIN_CUSTOMERS.forEach(c => {
+if (normalizeMobile10(c.mobile) === norm) onlineSet.add(String(c.customer_id));
+});
+}
+if (l.target_customer_id && l.target_customer_id !== 'ADMIN_LOGIN_LOG') {
+onlineSet.add(String(l.target_customer_id));
+}
+});
+return onlineSet;
+}
+
+function refreshOnlineCustomersDisplay() {
+const onlineSet = getOnlineCustomerIdsSet();
+const onlineCusts = ADMIN_CUSTOMERS.filter(c => onlineSet.has(String(c.customer_id)));
+const namesTxt = onlineCusts.length
+? onlineCusts.map(c => `${c.company_name}${c.city ? ' (' + c.city + ')' : ''}`).join(', ')
+: 'None active in last 15 mins';
+const topEl = document.getElementById('adminOnlineCustomersNames');
+if (topEl) topEl.textContent = namesTxt;
+const pillEl = document.getElementById('adminLiveOnlineCustomersBar');
+if (pillEl) {
+pillEl.textContent = onlineCusts.length ? `Online (${onlineCusts.length}): ${onlineCusts.map(c => c.company_name).join(', ')}` : 'Online: 0 customers';
+}
+}
+
 function renderAdminCustomersList() {
-const q = (document.getElementById('custSearchInput').value || '').toLowerCase().trim();
+refreshOnlineCustomersDisplay();
+const qRaw = (document.getElementById('custSearchInput').value || '').trim();
+const q = qRaw.toLowerCase();
 const fState = document.getElementById('custFilterState').value;
 const fCat = document.getElementById('custFilterCategory').value;
 const partners = ADMIN_CUSTOMERS.filter(c => ['Distributor', 'Stockist', 'Dealer'].includes(c.category));
+const onlineSet = getOnlineCustomerIdsSet();
 
 const newOnly = !!document.getElementById('custNewOnlyFilter')?.checked;
 const loggedInCustIds = new Set();
@@ -2835,6 +2892,9 @@ const hay = `${c.company_name} ${c.mobile} ${c.extra_mobiles || ''} ${c.city || 
 const matchQ = !q || hay.includes(q);
 return matchState && matchCat && matchNew && matchQ;
 }).sort((a, b) => {
+const aMatch = q && String(a.company_name || '').toLowerCase().startsWith(q) ? 0 : 1;
+const bMatch = q && String(b.company_name || '').toLowerCase().startsWith(q) ? 0 : 1;
+if (aMatch !== bMatch) return aMatch - bMatch;
 const aNew = isNewCustomerRecord(a) ? 0 : 1;
 const bNew = isNewCustomerRecord(b) ? 0 : 1;
 if (aNew !== bNew) return aNew - bNew;
@@ -2845,40 +2905,48 @@ document.getElementById('filteredCustCount').textContent = filtered.length;
 const custListBox = document.getElementById('adminCustomersList');
 custListBox.innerHTML = filtered.length ? filtered.map(c => {
 const assignDropdown = c.category === 'Retailer' ? `
-<div style="margin-top:8px; padding-top:8px; border-top:1px solid #f1f5f9; display:flex; align-items:center; gap:6px;">
-<span style="font-size:11px; font-weight:700; color:#475569;">Assigned:</span>
-<select onchange="reassignSingleRetailer('${c.customer_id}', this.value)" class="input-box" style="padding:5px 8px; font-size:12px;">
+<div style="margin-top:6px; padding-top:6px; border-top:1px solid #f1f5f9; display:flex; align-items:center; gap:6px;">
+<span style="font-size:10px; font-weight:700; color:#475569;">Assigned:</span>
+<select onchange="reassignSingleRetailer('${c.customer_id}', this.value)" class="input-box" style="padding:4px 6px; font-size:11px;">
 <option value="">-- Unassigned --</option>
 ${partners.map(p => `<option value="${p.customer_id}" ${c.assigned_partner_id === p.customer_id ? 'selected' : ''}>${p.company_name} (${p.city || p.state})</option>`).join('')}
 </select>
 </div>` : '';
 
 const isLocked = c.is_locked === true || (Number(c.failed_attempts) || 0) >= 3;
+const isOnline = onlineSet.has(String(c.customer_id));
+const onlineBadge = isOnline
+? `<span style="background:#dcfce7; color:#15803d; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px; margin-left:4px;">● ONLINE</span>`
+: '';
 const lockBadge = isLocked
-? `<span style="background:#fee2e2; color:#b91c1c; font-size:9px; font-weight:800; padding:2px 6px; border-radius:99px; margin-left:5px;">LOCKED</span>`
+? `<span style="background:#fee2e2; color:#b91c1c; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px; margin-left:4px;">LOCKED</span>`
 : '';
 const newCustBadge = isNewCustomerRecord(c)
-? `<span style="background:#dcfce7; color:#166534; font-size:9px; font-weight:800; padding:2px 6px; border-radius:99px; margin-left:5px;">NEW</span>`
+? `<span style="background:#dcfce7; color:#166534; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px; margin-left:4px;">NEW</span>`
 : '';
 const custRateCount = ADMIN_RATES.filter(r => r.customer_id === c.customer_id).length;
+const highlightedName = highlightSearchMatch(c.company_name, qRaw);
+const highlightedAddr = highlightSearchMatch(`${c.city ? c.city + ', ' : ''}${c.state}`, qRaw);
+const isTopHit = !!(q && String(c.company_name || '').toLowerCase().includes(q));
+
 return `
-<div class="item-card" style="padding:12px 14px; margin-bottom:8px; border-color:${isLocked ? '#fca5a5' : (isNewCustomerRecord(c) ? '#86efac' : '#e2e8f0')};">
-<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-<div>
-<strong style="font-size:13px;">${c.company_name}${newCustBadge}${lockBadge}</strong>
-<div style="font-size:11px; color:#64748b;">Mob: ${c.mobile}${c.extra_mobiles ? ' / ' + c.extra_mobiles : ''} • PIN: <b>${c.pin || '----'}</b> • <b>${c.category}</b> • ${c.city ? c.city + ', ' : ''}${c.state}</div>
-<div style="font-size:11px; color:#475569; margin-top:2px;">Transport: <b>${c.transport_name || 'N/A'}</b> • Custom Rates: <b>${custRateCount}</b></div>
-${c.dispatch_remark ? `<div style="font-size:11px; color:#92400e; background:#fffbeb; padding:3px 7px; border-radius:6px; margin-top:4px;"><b>Note:</b> ${c.dispatch_remark}</div>` : ''}
+<div class="item-card" style="padding:8px 10px; margin-bottom:5px; border-radius:12px; border-color:${isTopHit ? '#eab308' : (isLocked ? '#fca5a5' : (isNewCustomerRecord(c) ? '#86efac' : '#e2e8f0'))}; background:${isTopHit ? '#fefce8' : '#fff'};">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+<div style="flex:1; min-width:170px;">
+<strong style="font-size:12px;">${highlightedName}</strong>${newCustBadge}${onlineBadge}${lockBadge}
+<div style="font-size:10px; color:#64748b; line-height:1.3;">Mob: ${c.mobile}${c.extra_mobiles ? ' / ' + c.extra_mobiles : ''} • PIN: <b>${c.pin || '----'}</b> • <b>${c.category}</b> • ${highlightedAddr}</div>
+<div style="font-size:10px; color:#475569; line-height:1.3;">Transport: <b>${c.transport_name || 'N/A'}</b> • Rates: <b>${custRateCount}</b></div>
+${c.dispatch_remark ? `<div style="font-size:10px; color:#92400e; background:#fffbeb; padding:2px 6px; border-radius:5px; margin-top:2px;"><b>Note:</b> ${c.dispatch_remark}</div>` : ''}
 </div>
-<div style="display:flex; flex-direction:column; gap:4px; flex-shrink:0;">
-<button type="button" onclick="openEditCustomerModal('${c.customer_id}')" class="btn-sm btn-tint">Edit</button>
-<button type="button" onclick="jumpToCustomerRates('${c.customer_id}')" class="btn-sm btn-green">Rate Update</button>
-<button type="button" onclick="openAdminResetPinModal('${c.customer_id}')" class="btn-sm ${isLocked ? 'btn-red' : 'btn-amber'}">${isLocked ? 'Unlock / PIN' : 'Reset PIN'}</button>
+<div style="display:flex; flex-direction:row; align-items:center; gap:4px; flex-shrink:0;">
+<button type="button" onclick="openEditCustomerModal('${c.customer_id}')" class="btn-sm btn-tint" style="padding:4px 7px; font-size:10px;">Edit</button>
+<button type="button" onclick="jumpToCustomerRates('${c.customer_id}')" class="btn-sm btn-green" style="padding:4px 7px; font-size:10px;">Rate Update</button>
+<button type="button" onclick="openAdminResetPinModal('${c.customer_id}')" class="btn-sm ${isLocked ? 'btn-red' : 'btn-amber'}" style="padding:4px 7px; font-size:10px;">${isLocked ? 'Unlock' : 'Reset PIN'}</button>
 </div>
 </div>
 ${assignDropdown}
 </div>`;
-}).join('') : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:16px 0;">No matching customers found.</p>';
+}).join('') : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">No matching customers found.</p>';
 
 const mergeOpts = `<option value="">-- Select Customer --</option>` + ADMIN_CUSTOMERS.map(c =>
 `<option value="${c.customer_id}">${c.company_name} (${c.mobile}${c.city ? ' • ' + c.city : ''})</option>`
@@ -2888,7 +2956,6 @@ const m2 = document.getElementById('mergeSecondaryCustId');
 if (m1) m1.innerHTML = mergeOpts;
 if (m2) m2.innerHTML = mergeOpts;
 }
-
 function jumpToCustomerRates(cid) {
 switchAdminTab('Rates');
 const sel = document.getElementById('rateCustomerId');
@@ -3241,6 +3308,40 @@ return RATE_DRAFT_BY_CUST[cid];
 function updateDraftRateValue(cid, pid, val) {
 const draft = ensureRateDraftForCustomer(cid);
 draft[pid] = val;
+}
+
+function onRateCustomerQuickType() {
+const q = (document.getElementById('rateCustQuickType')?.value || '').trim().toLowerCase();
+const matchBox = document.getElementById('rateCustQuickMatches');
+const sel = document.getElementById('rateCustomerId');
+if (!matchBox || !sel) return;
+if (!q) {
+matchBox.innerHTML = '';
+return;
+}
+const hits = ADMIN_CUSTOMERS.filter(c =>
+String(c.company_name || '').toLowerCase().includes(q) ||
+String(c.city || '').toLowerCase().includes(q)
+);
+if (!hits.length) {
+matchBox.innerHTML = '<span style="font-size:10px; color:#dc2626; font-weight:700;">No matching customer found</span>';
+return;
+}
+// Auto-select first prefix/substring match and highlight matching pills
+sel.value = hits[0].customer_id;
+renderCustomerBulkRateGrid();
+matchBox.innerHTML = hits.slice(0, 8).map((c, idx) => {
+const hiName = highlightSearchMatch(c.company_name, q);
+const isFirst = idx === 0;
+return `<button type="button" onclick="selectQuickMatchedCustomer('${c.customer_id}')" style="border:1px solid ${isFirst ? '#eab308' : '#86efac'}; background:${isFirst ? '#fef08a' : '#f0fdf4'}; color:#1e293b; font-size:11px; font-weight:700; padding:4px 8px; border-radius:8px; cursor:pointer;">${hiName} <span style="font-size:9px; color:#475569;">(${c.city || c.state})</span></button>`;
+}).join('');
+}
+
+function selectQuickMatchedCustomer(cid) {
+const sel = document.getElementById('rateCustomerId');
+if (!sel) return;
+sel.value = cid;
+renderCustomerBulkRateGrid();
 }
 
 function setRateCatFilter(cat) {
@@ -3913,41 +4014,60 @@ ${p.packing_details ? `<div style="font-size:10px; color:#475569; margin-top:1px
 }).join('') : '<p style="font-size:12px; color:#94a3b8;">No matching products found.</p>';
 }
 
+function extractPiecesFromSegment(segText, fallbackMultiplier) {
+const txt = String(segText || '');
+const parenMatch = txt.match(/\(([\d,]+)\s*(?:boxes?|box|pc|pcs|pair|pairs|unit|units)?\)/i);
+if (parenMatch && parenMatch[1]) {
+const parsed = parseInt(parenMatch[1].replace(/,/g, ''), 10);
+if (parsed > 0) return parsed;
+}
+const numMatch = txt.match(/(\d[\d,]*)/);
+const rawNum = numMatch ? parseInt(numMatch[1].replace(/,/g, ''), 10) : 0;
+return fallbackMultiplier > 1 ? rawNum * fallbackMultiplier : rawNum;
+}
+
 function parseOrderLinesForPi(orderObj, companyCode) {
 const info = getPiCompanyHeaderInfo(companyCode);
 const rawSummary = String(orderObj.items_summary || '');
-const cleanSummary = rawSummary.split(' | Dispatch Remark:')[0];
-const regex = /([^,\[\]]+?)\s*\[([^:\]]+):\s*(\d+)\s*([^\]]+)\]/g;
+const cleanSummary = rawSummary.split(' | Dispatch Remark:')[0].split(' | Remark:')[0];
+const regex = /([^,\[\]|]+?)\s*\[([^\]]+)\]/g;
 const mergedByProduct = new Map();
 let match;
 
 while ((match = regex.exec(cleanSummary)) !== null) {
-const prodName = match[1].trim();
-const sizeStr = match[2].trim();
-const rawQty = parseInt(match[3], 10) || 0;
-const unitDesc = match[4].trim();
+const prodName = match[1].replace(/^\|+/, '').trim();
+const inner = match[2].trim();
+const entries = inner.split('|').map(s => s.trim()).filter(Boolean);
 
-const prod = PRODUCTS.find(p => String(p.name || '').trim().toLowerCase() === prodName.toLowerCase());
+const prod = PRODUCTS.find(p => {
+const pn = String(p.name || '').trim().toLowerCase();
+const on = prodName.toLowerCase();
+return pn === on || pn.includes(on) || on.includes(pn);
+});
 const gstRate = prod && prod.gst_percent ? Number(prod.gst_percent) : 5;
 
-// Segregate: MVA-5% gets 5% GST only; TM-18% & SW-18% get 18% GST products
 if (companyCode === 'MVA' && gstRate !== 5) continue;
 if ((companyCode === 'TM' || companyCode === 'SW') && gstRate !== 18) continue;
 
-const custRate = ADMIN_RATES.find(r => r.customer_id === orderObj.customer_id && prod && r.product_id === prod.product_id);
-const rate = custRate ? Number(custRate.custom_price) : (prod ? (Number(prod.retailer_price) || 0) : 0);
-
+const custRate = ADMIN_RATES.find(r => String(r.customer_id) === String(orderObj.customer_id) && prod && String(r.product_id) === String(prod.product_id));
+const rate = (custRate && Number(custRate.custom_price) > 0) ? Number(custRate.custom_price) : (prod ? (Number(prod.retailer_price) || 0) : 0);
 const cfg = prod ? getPackingUnitConfig(prod, (prod.range_type || 'Box Range') === 'Box Range') : { multiplier: 1, unitLabel: 'Unit' };
-const qty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
+
+entries.forEach(ent => {
+const colonIdx = ent.indexOf(':');
+const sz = colonIdx !== -1 ? formatSizeShort(ent.slice(0, colonIdx).trim()) : '';
+const unitDesc = colonIdx !== -1 ? ent.slice(colonIdx + 1).trim() : ent;
+const qty = extractPiecesFromSegment(unitDesc, cfg.multiplier);
 const amount = qty * rate;
 const gstAmt = (amount * gstRate) / 100;
 const finalAmt = amount + gstAmt;
+const sizeLabel = sz ? `${sz}: ${unitDesc}` : unitDesc;
+const key = `${(prod ? prod.name : prodName).toLowerCase()}__${rate}__${gstRate}`;
 
-const key = `${prodName.toLowerCase()}__${rate}__${gstRate}`;
 if (!mergedByProduct.has(key)) {
 mergedByProduct.set(key, {
-prodName,
-sizeParts: [`${sizeStr}-${unitDesc}`],
+prodName: prod ? prod.name : prodName,
+sizeParts: [sizeLabel],
 qty,
 rate,
 amount,
@@ -3957,17 +4077,18 @@ finalAmt
 });
 } else {
 const existing = mergedByProduct.get(key);
-existing.sizeParts.push(`${sizeStr}-${unitDesc}`);
+existing.sizeParts.push(sizeLabel);
 existing.qty += qty;
 existing.amount += amount;
 existing.gstAmt += gstAmt;
 existing.finalAmt += finalAmt;
 }
+});
 }
 
 const rows = Array.from(mergedByProduct.values()).map((item, idx) => ({
 sr: idx + 1,
-itemText: `${item.prodName} (${item.sizeParts.join(', ')})`,
+itemText: `${item.prodName} (${item.sizeParts.join(' | ')})`,
 qty: item.qty,
 rate: item.rate,
 amount: item.amount,
