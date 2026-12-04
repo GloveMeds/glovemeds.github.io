@@ -733,41 +733,6 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </nav>
 </div>
 
-<!-- NEW CUSTOMER SIGN-UP: SAVE TO HOME SCREEN POPUP MODAL -->
-<div id="installGuideModal" class="modal-bg hidden" onclick="if(event.target===this) closeInstallGuideModal()">
-<div class="modal-card">
-<div style="text-align:center; margin-bottom:12px;">
-<div class="logo-badge" style="font-size:18px; padding:7px 16px; margin-bottom:8px;">
-<svg width="20" height="20" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M330 130c-12 0-22 10-22 22v85h-10V114c0-13-11-24-24-24s-24 11-24 24v123h-10V104c0-13-11-24-24-24s-24 11-24 24v133h-10V132c0-13-11-24-24-24s-24 11-24 24v166l-26-26c-10-10-26-10-36 0s-10 26 0 36l76 78c18 18 42 28 68 28h72c52 0 94-42 94-94V152c0-12-10-22-22-22z" fill="#38BDF8"/>
-</svg>
-<span>GloveMeds</span>
-</div>
-<strong style="color:#1B3686; font-size:16px; display:block;">Save GloveMeds on Your Home Screen</strong>
-<p style="font-size:12px; color:#475569; margin-top:4px;">Save this portal as a blue glove icon on your phone so you never need to search for the link again:</p>
-</div>
-<div style="background:#EEF3FF; padding:12px; border-radius:12px; font-size:12px; color:#1e293b; line-height:1.6;">
-<div><b>1. Android (Chrome):</b> Tap the <b>3 dots (⋮)</b> at the top-right corner &rarr; tap <b>Add to Home screen</b> &rarr; tap <b>Install / Add</b>.</div>
-<hr style="border:none; border-top:1px solid #cbd5e1; margin:8px 0;" />
-<div><b>2. iPhone (Safari):</b> Tap the <b>Share icon (&#9109;)</b> at the bottom &rarr; scroll down &amp; tap <b>Add to Home Screen</b> &rarr; tap <b>Add</b>.</div>
-</div>
-<button type="button" onclick="closeInstallGuideModal()" class="btn-primary">Got It, Continue to Portal</button>
-</div>
-</div>
-
-<!-- BRANDED "YOUR ORDER IS ADDED TO CART" POPUP MODAL -->
-<div id="cartConfirmModal" class="modal-bg hidden" onclick="if(event.target===this) closeCartConfirmModal()">
-<div class="modal-card" style="text-align:center;">
-<div class="logo-badge" style="font-size:18px; padding:6px 16px; margin-bottom:10px;">GloveMeds</div>
-<strong style="color:#166534; font-size:16px; display:block;">Your order is added to cart</strong>
-<p id="cartConfirmDetail" style="font-size:12px; color:#475569; margin:8px 0 14px;"></p>
-<div class="grid-2">
-<button type="button" onclick="closeCartConfirmModal()" class="btn-outline" style="margin-top:0;">Add More</button>
-<button type="button" onclick="closeCartConfirmModal(); switchTab('Cart');" class="btn-primary" style="margin-top:0;">Go to Cart</button>
-</div>
-</div>
-</div>
-
 <!-- SWITCH FIRM MODAL (FOR CUSTOMERS WITH MULTIPLE COMPANIES) -->
 <div id="switchFirmModal" class="modal-bg hidden" onclick="if(event.target===this) document.getElementById('switchFirmModal').classList.add('hidden')">
 <div class="modal-card">
@@ -1419,10 +1384,6 @@ err.textContent = 'Error: ' + error.message; err.classList.remove('hidden');
 }
 }
 
-function closeInstallGuideModal() {
-document.getElementById('installGuideModal').classList.add('hidden');
-}
-
 function enterPortal(user, isNewSignup = false) {
 CURRENT_USER = user;
 CART = [];
@@ -1947,10 +1908,6 @@ return { multiplier: 10000, unitLabel: 'pc', containerName: 'Gunny' };
 return { multiplier: 1, unitLabel: 'Unit', containerName: 'Unit' };
 }
 
-function isCartonBoxMultiplier(p, isBoxRange) {
-return getPackingUnitConfig(p, isBoxRange).multiplier > 1;
-}
-
 function getDefaultBelowOrderText(p, isBoxRange) {
 if (p.packing_details && p.packing_details.trim()) {
 return cleanPackingLabel(p.packing_details);
@@ -2175,10 +2132,6 @@ matchesCustomerSearchAndCat(p)
 document.getElementById('looseProductList').innerHTML = looseProducts.length
 ? looseProducts.map(p => buildProductCardHtml(p, false)).join('')
 : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:30px 0;">No matching products in Loose.</p>';
-}
-
-function closeCartConfirmModal() {
-document.getElementById('cartConfirmModal').classList.add('hidden');
 }
 
 function removeCartItem(i) {
