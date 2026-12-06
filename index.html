@@ -725,20 +725,30 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <!-- ADMIN 6: STATE & CATEGORY ALERTS -->
 <div id="admTabAlerts" class="hidden">
 <div class="item-card">
-<strong style="font-size:15px; color:#1B3686;">Send State / Category Notification</strong>
+<strong style="font-size:15px; color:#1B3686;">Send State / Category Notification &amp; Exhibition Invite</strong>
 <div>
-<label class="field-label">Title</label>
+<label class="field-label">Title *</label>
 <input id="alertTitle" type="text" placeholder="e.g. Mumbai Medical Expo Stall #12" class="input-box" />
-<label class="field-label">Message</label>
-<textarea id="alertMsg" rows="3" placeholder="Details about new arrival, offer, or exhibition..." class="input-box"></textarea>
+<label class="field-label">Message *</label>
+<textarea id="alertMsg" rows="3" placeholder="Details about exhibition invitation, stall number, dates, or offer..." class="input-box"></textarea>
+<label class="field-label">Attach Invitation Image or PDF (Optional)</label>
+<input id="alertAttachmentFile" type="file" accept="image/*,.pdf" onchange="previewSelectedAlertAttachment()" class="input-box" />
+<div id="prevAlertAttachment"></div>
 <label class="field-label">Target State</label>
 <select id="alertState" class="input-box state-dropdown-all"></select>
 <label class="field-label">Target Category</label>
 <select id="alertCat" class="input-box category-dropdown-all"></select>
-<label class="field-label">Offer Code (Optional)</label>
+<label class="field-label">Offer Code / Stall No. (Optional)</label>
 <input id="alertCode" type="text" placeholder="e.g. EXPO10" class="input-box" />
-<button type="button" onclick="adminSendAlert()" class="btn-primary">Publish Notification</button>
+<button id="publishAlertBtn" type="button" onclick="adminSendAlert()" class="btn-primary">Publish Notification</button>
 </div>
+</div>
+<div class="item-card" style="margin-top:12px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+<strong style="font-size:14px; color:#1B3686;">Published Alerts &amp; Invitations</strong>
+<button type="button" onclick="loadAdminPublishedAlerts()" class="btn-sm btn-tint">Refresh</button>
+</div>
+<div id="adminPublishedAlertsList"></div>
 </div>
 </div>
 </div>
@@ -1589,14 +1599,16 @@ box.innerHTML = '<p style="font-size:12px; color:#94a3b8; text-align:center; pad
 } else {
 box.innerHTML = list.map((a, idx) => {
 const dt = a.created_at ? new Date(a.created_at).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
-const isPi = `${a.title || ''} ${a.message || ''}`.toLowerCase().includes('proforma');
+const { cleanMessage, attachmentUrl, isPdf } = parseAlertAttachment(a.message);
+const isPi = `${a.title || ''} ${cleanMessage}`.toLowerCase().includes('proforma');
 return `
 <div onclick="closeCustAlertsModal(); handleCustomerAlertClick(${idx});" class="alert-card" style="margin-bottom:8px; cursor:pointer;">
 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
 <strong style="font-size:12px; color:#1B3686;">${a.title}</strong>
 <span style="font-size:10px; color:#64748b;">${dt}</span>
 </div>
-<p style="font-size:12px; color:#334155; margin-top:4px;">${a.message}</p>
+<p style="font-size:12px; color:#334155; margin-top:4px; white-space:pre-line;">${cleanMessage}</p>
+${renderAlertAttachmentHtml(attachmentUrl, isPdf, false)}
 ${isPi ? '<div style="margin-top:5px; font-size:11px; font-weight:700; color:#15803d;">Tap to open Proforma Invoice →</div>' : ''}
 </div>`;
 }).join('');
@@ -1681,14 +1693,16 @@ box.innerHTML = '';
 return;
 }
 box.innerHTML = unreadItems.slice(0, 3).map(({ a, idx }) => {
-const isPi = `${a.title || ''} ${a.message || ''}`.toLowerCase().includes('proforma');
+const { cleanMessage, attachmentUrl, isPdf } = parseAlertAttachment(a.message);
+const isPi = `${a.title || ''} ${cleanMessage}`.toLowerCase().includes('proforma');
 return `
 <div onclick="handleCustomerAlertClick(${idx})" class="alert-card" style="border-left-color:#15803d; background:#f0fdf4; cursor:pointer;">
 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
 <strong style="font-size:12px; color:#1B3686; text-transform:uppercase;">🔔 NEW: ${a.title}</strong>
 <span style="background:#15803d; color:#fff; font-size:10px; padding:2px 7px; border-radius:6px; font-weight:800; white-space:nowrap;">${isPi ? 'Tap to Open PI →' : 'Tap to View ✓'}</span>
 </div>
-<p style="font-size:12px; color:#334155; margin-top:4px;">${a.message}</p>
+<p style="font-size:12px; color:#334155; margin-top:4px; white-space:pre-line;">${cleanMessage}</p>
+${renderAlertAttachmentHtml(attachmentUrl, isPdf, true)}
 </div>`;
 }).join('');
 }
@@ -3947,20 +3961,150 @@ loadAdminData();
 } catch (err) { alert('Error: ' + err.message); }
 }
 
+function previewSelectedAlertAttachment() {
+const inp = document.getElementById('alertAttachmentFile');
+const box = document.getElementById('prevAlertAttachment');
+if (!inp || !box) return;
+const file = inp.files && inp.files[0];
+if (!file) { box.innerHTML = ''; return; }
+const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+if (isPdf) {
+box.innerHTML = `
+<div class="media-preview-box">
+<span style="font-weight:700; color:#1B3686;">📄 ${file.name}</span>
+<button type="button" onclick="clearSelectedMedia('alertAttachmentFile','prevAlertAttachment')" class="btn-clear-media">Cancel</button>
+</div>`;
+} else {
+const url = URL.createObjectURL(file);
+box.innerHTML = `
+<div class="media-preview-box">
+<div style="display:flex; align-items:center; gap:8px; overflow:hidden;">
+<img src="${url}" />
+<span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;">${file.name}</span>
+</div>
+<button type="button" onclick="clearSelectedMedia('alertAttachmentFile','prevAlertAttachment')" class="btn-clear-media">Cancel</button>
+</div>`;
+}
+}
+
+function parseAlertAttachment(rawMsg) {
+const txt = String(rawMsg || '');
+const m = txt.match(/\[\[ATT:(https?:\/\/[^\]]+)\]\]/i);
+if (!m) return { cleanMessage: txt, attachmentUrl: '', isPdf: false };
+const url = m[1].trim();
+const cleanMessage = txt.replace(m[0], '').trim();
+const isPdf = url.toLowerCase().split('?')[0].endsWith('.pdf');
+return { cleanMessage, attachmentUrl: url, isPdf };
+}
+
+function renderAlertAttachmentHtml(attachmentUrl, isPdf, compact = false) {
+if (!attachmentUrl) return '';
+if (isPdf) {
+return `
+<div style="margin-top:7px;" onclick="event.stopPropagation();">
+<a href="${attachmentUrl}" target="_blank" class="btn-sm btn-amber" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px;">📄 Open Invitation PDF</a>
+</div>`;
+}
+const maxH = compact ? '190px' : '280px';
+return `
+<div style="margin-top:8px;" onclick="event.stopPropagation();">
+<img src="${attachmentUrl}" onclick="openAlertImageLightbox('${attachmentUrl}')" style="width:100%; max-height:${maxH}; object-fit:contain; border-radius:10px; border:1px solid #cbd5e1; background:#fff; cursor:zoom-in; display:block;" />
+<div style="font-size:10px; color:#1B3686; font-weight:700; margin-top:3px;">Tap image to zoom full screen</div>
+</div>`;
+}
+
+function openAlertImageLightbox(imgUrl) {
+applyZoomImgScale(1);
+const imgEl = document.getElementById('zoomMainImg');
+const vidBox = document.getElementById('zoomVideoContainer');
+const subEl = document.getElementById('zoomSubtitle');
+const thumbsEl = document.getElementById('zoomThumbs');
+if (vidBox) { vidBox.classList.add('hidden'); vidBox.innerHTML = ''; }
+if (imgEl) { imgEl.classList.remove('hidden'); imgEl.src = imgUrl; }
+document.getElementById('zoomTitle').textContent = 'Invitation / Attachment Preview';
+if (subEl) subEl.textContent = '2-finger pinch or double-click to zoom';
+if (thumbsEl) thumbsEl.innerHTML = `<a href="${imgUrl}" target="_blank" class="btn-sm btn-tint">Open Original</a>`;
+document.getElementById('zoomModal').classList.remove('hidden');
+}
+
 async function adminSendAlert() {
 const title = document.getElementById('alertTitle').value.trim();
 const msg = document.getElementById('alertMsg').value.trim();
+const fileInp = document.getElementById('alertAttachmentFile');
+const hasFile = fileInp && fileInp.files && fileInp.files.length > 0;
 if (!title || !msg) { alert('Enter Title and Message.'); return; }
+
+const btn = document.getElementById('publishAlertBtn');
+if (btn) { btn.disabled = true; btn.textContent = hasFile ? 'Uploading Attachment & Publishing...' : 'Publishing...'; }
+
 try {
+let attachmentUrl = '';
+if (hasFile) {
+attachmentUrl = await uploadFileRest('alertAttachmentFile', 'ALERT_INV');
+}
+const finalMessage = attachmentUrl ? `${msg}
+[[ATT:${attachmentUrl}]]` : msg;
+
 await sbInsert('alerts', {
-title, message: msg,
+title,
+message: finalMessage,
 target_state: document.getElementById('alertState').value,
 target_category: document.getElementById('alertCat').value,
 offer_code: document.getElementById('alertCode').value.trim()
 });
 alert('Notification published!');
-['alertTitle', 'alertMsg', 'alertCode'].forEach(id => document.getElementById(id).value = '');
-} catch (err) { alert('Error: ' + err.message); }
+['alertTitle', 'alertMsg', 'alertCode', 'alertAttachmentFile'].forEach(id => {
+const el = document.getElementById(id);
+if (el) el.value = '';
+});
+const prevBox = document.getElementById('prevAlertAttachment');
+if (prevBox) prevBox.innerHTML = '';
+loadAdminPublishedAlerts();
+} catch (err) {
+alert('Error: ' + err.message);
+}
+if (btn) { btn.disabled = false; btn.textContent = 'Publish Notification'; }
+}
+
+async function loadAdminPublishedAlerts() {
+const box = document.getElementById('adminPublishedAlertsList');
+if (!box) return;
+try {
+const allAlerts = await sbSelect('alerts', 'target_state=neq.ADMIN_ONLY&order=created_at.desc&limit=30');
+const broadcastAlerts = (allAlerts || []).filter(a => !a.target_customer_id);
+if (!broadcastAlerts.length) {
+box.innerHTML = '<div style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">No published notifications yet.</div>';
+return;
+}
+box.innerHTML = broadcastAlerts.map(a => {
+const { cleanMessage, attachmentUrl, isPdf } = parseAlertAttachment(a.message);
+const dt = a.created_at ? new Date(a.created_at).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+return `
+<div class="item-card" style="padding:10px 12px; margin-bottom:8px;">
+<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+<div>
+<strong style="font-size:13px; color:#1B3686;">${a.title}</strong>
+<div style="font-size:10px; color:#64748b;">State: <b>${a.target_state}</b> • Category: <b>${a.target_category}</b> • ${dt}</div>
+</div>
+<button type="button" onclick="deletePublishedAlert('${a.id}')" class="btn-sm btn-red" style="padding:4px 8px; font-size:10px;">Delete</button>
+</div>
+<p style="font-size:12px; color:#334155; margin-top:5px; white-space:pre-line;">${cleanMessage}</p>
+${renderAlertAttachmentHtml(attachmentUrl, isPdf, true)}
+</div>`;
+}).join('');
+} catch (err) {
+box.innerHTML = `<div style="font-size:12px; color:#dc2626;">Error loading alerts: ${err.message}</div>`;
+}
+}
+
+async function deletePublishedAlert(id) {
+if (!confirm('Delete this published notification?')) return;
+try {
+await sbDelete('alerts', `id=eq.${id}`);
+loadAdminPublishedAlerts();
+} catch (err) {
+alert('Error: ' + err.message);
+}
 }
 
 function switchTab(name) {
@@ -3981,6 +4125,9 @@ const btnEl = document.getElementById('admBtn' + t);
 if (tabEl) tabEl.classList.toggle('hidden', t !== name);
 if (btnEl) btnEl.classList.toggle('active', t === name);
 });
+if (name === 'Alerts' && typeof loadAdminPublishedAlerts === 'function') {
+loadAdminPublishedAlerts();
+}
 }
 
 function openQrModal() {
