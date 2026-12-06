@@ -231,6 +231,13 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- TAB 3: CART -->
 <section id="tabCart" class="hidden">
+<div id="editingOrderBanner" class="hidden" style="background:#fef3c7; border:1px solid #fcd34d; border-left:4px solid #d97706; padding:10px 12px; border-radius:12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+<div>
+<strong style="font-size:12px; color:#92400e;">✏️ Editing Submitted Order: <span id="editingOrderIdLabel"></span></strong>
+<div style="font-size:11px; color:#78350f;">Add more items from Box/Loose or adjust quantities, then click Update Order below.</div>
+</div>
+<button type="button" onclick="cancelEditSubmittedOrder()" class="btn-sm btn-red" style="padding:5px 8px; font-size:10px; white-space:nowrap;">Cancel Edit</button>
+</div>
 <strong style="font-size:15px; display:block; margin-bottom:12px;">Order Summary</strong>
 <div id="cartItems"></div>
 <div id="cartSummary" class="item-card hidden">
@@ -578,17 +585,17 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <strong style="font-size:13px; color:#1B3686;">Search &amp; Filter Customers</strong>
 <div id="adminLiveOnlineCustomersBar" style="font-size:10px; font-weight:700; color:#15803d; background:#dcfce7; padding:3px 8px; border-radius:99px;">Online: Checking...</div>
 </div>
-<input id="custSearchInput" type="text" oninput="renderAdminCustomersList()" placeholder="Type customer name (e.g. SU for Survir goods), mobile, city..." class="input-box" style="margin-top:7px; padding:8px 10px; font-size:13px;" />
+<input id="custSearchInput" type="text" oninput="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" placeholder="Type customer name (e.g. SU for Survir goods), mobile, city..." class="input-box" style="margin-top:7px; padding:8px 10px; font-size:13px;" />
 <div class="grid-2" style="margin-top:7px;">
-<select id="custFilterState" onchange="renderAdminCustomersList()" class="input-box state-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
-<select id="custFilterCategory" onchange="renderAdminCustomersList()" class="input-box category-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
+<select id="custFilterState" onchange="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" class="input-box state-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
+<select id="custFilterCategory" onchange="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" class="input-box category-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
 </div>
 </div>
 
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
 <strong style="font-size:14px;">Registered Customers (<span id="filteredCustCount">0</span>)</strong>
 <label style="font-size:11px; font-weight:700; color:#1B3686; cursor:pointer;">
-<input type="checkbox" id="custNewOnlyFilter" onchange="renderAdminCustomersList()" /> New Only
+<input type="checkbox" id="custNewOnlyFilter" onchange="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" /> New Only
 </label>
 </div>
 <div id="adminCustomersList" style="margin-bottom:14px;"></div>
@@ -1164,6 +1171,21 @@ if (!res.ok) throw new Error(await res.text());
 return await res.json();
 }
 
+async function sbSelectAllPaginated(table, query = "", maxRows = 10000) {
+const pageSize = 1000;
+let allRows = [];
+for (let offset = 0; offset < maxRows; offset += pageSize) {
+const h = { ...HEADERS, "Range-Unit": "items", "Range": `${offset}-${offset + pageSize - 1}` };
+const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: h });
+if (!res.ok) throw new Error(await res.text());
+const chunk = await res.json();
+if (!Array.isArray(chunk) || !chunk.length) break;
+allRows = allRows.concat(chunk);
+if (chunk.length < pageSize) break;
+}
+return allRows;
+}
+
 async function sbInsert(table, payload, upsert = false, onConflict = "") {
 const h = { ...HEADERS };
 if (upsert) h["Prefer"] = "resolution=merge-duplicates,return=representation";
@@ -1292,8 +1314,10 @@ if (!mobile || !pin) { err.textContent = 'Enter Mobile Number and PIN.'; err.cla
 btn.disabled = true; btn.textContent = 'Verifying...'; err.classList.add('hidden');
 
 try {
-const allCustomers = await sbSelect('customers', '');
-const accountsForMobile = (allCustomers || []).filter(c => {
+const cleanDigits = String(mobile || '').replace(/\D/g, '');
+const filterQuery = `or=(mobile.ilike.*${encodeURIComponent(cleanDigits)}*,extra_mobiles.ilike.*${encodeURIComponent(cleanDigits)}*)`;
+const candidateCustomers = await sbSelect('customers', filterQuery);
+const accountsForMobile = (candidateCustomers || []).filter(c => {
 const primaryMatch = normalizeMobile10(c.mobile) === mobile;
 const extras = String(c.extra_mobiles || '').split(',').map(m => normalizeMobile10(m)).filter(Boolean);
 const extraMatch = extras.includes(mobile);
@@ -2230,14 +2254,130 @@ const prodLines = Array.from(grouped.entries()).map(([prodName, sizeList]) =>
 return remarkVal ? `${prodLines.join(' || ')} | Remark: ${remarkVal}` : prodLines.join(' || ');
 }
 
+let EDITING_ORDER_ID = null;
+
+function setOrderEditModeUi(orderId) {
+EDITING_ORDER_ID = orderId || null;
+const banner = document.getElementById('editingOrderBanner');
+const lbl = document.getElementById('editingOrderIdLabel');
+const btn = document.getElementById('placeOrderBtn');
+if (EDITING_ORDER_ID) {
+if (banner) banner.classList.remove('hidden');
+if (lbl) lbl.textContent = EDITING_ORDER_ID;
+if (btn) btn.textContent = `Save & Update Order (${EDITING_ORDER_ID})`;
+} else {
+if (banner) banner.classList.add('hidden');
+if (lbl) lbl.textContent = '';
+if (btn) btn.textContent = 'Confirm & Send Order';
+}
+}
+
+function cancelEditSubmittedOrder() {
+CART = [];
+setOrderEditModeUi(null);
+if (document.getElementById('cartDispatchRemark')) document.getElementById('cartDispatchRemark').value = '';
+renderCart();
+renderProducts();
+switchTab('Orders');
+}
+
+function editSubmittedOrder(orderIdx) {
+const ord = MY_ORDERS_CACHE[orderIdx];
+if (!ord || !ord.items_summary) return;
+
+const { groupedList, remark } = parseOrderSummaryStructured(ord.items_summary, false);
+CART = [];
+let loadedCount = 0;
+
+groupedList.forEach(g => {
+const prod = PRODUCTS.find(p => String(p.name || '').trim().toLowerCase() === g.name.toLowerCase());
+if (!prod) return;
+const info = getCustomerRateInfo(prod);
+const isBox = (prod.range_type || 'Box Range') === 'Box Range';
+const cfg = getPackingUnitConfig(prod, isBox);
+const isMask = isMaskProduct(prod);
+
+g.sizeEntries.forEach(se => {
+const numMatch = String(se.qtyText || '').match(/(\d[\d,]*)/);
+const rawQty = numMatch ? parseInt(numMatch[1].replace(/,/g, ''), 10) : 0;
+if (rawQty <= 0) return;
+
+const sizeLabel = formatSizeShort(se.size || 'Free Size');
+const actualQty = cfg.multiplier > 1 ? rawQty * cfg.multiplier : rawQty;
+
+CART.push({
+pid: prod.product_id,
+name: prod.name,
+size: sizeLabel,
+rawQty,
+qty: actualQty,
+multiplier: cfg.multiplier,
+unitLabel: cfg.unitLabel,
+containerName: cfg.containerName,
+isBoxRange: cfg.multiplier > 1,
+isMask,
+price: info.rate,
+hasCustomRate: info.hasCustomRate
+});
+loadedCount++;
+});
+});
+
+if (!loadedCount) {
+alert('Could not load items from this order for editing.');
+return;
+}
+
+if (document.getElementById('cartDispatchRemark')) {
+document.getElementById('cartDispatchRemark').value = remark || '';
+}
+setOrderEditModeUi(ord.order_id);
+renderCart();
+renderProducts();
+switchTab('Cart');
+}
+
 async function submitOrder() {
 if (!CART.length) return;
 let total = 0;
 CART.forEach(item => { total += item.price * item.qty; });
 const remarkVal = (document.getElementById('cartDispatchRemark')?.value || '').trim();
 const summaryText = buildGroupedOrderSummary(CART, remarkVal);
-const orderId = 'GM-' + Math.floor(100000 + Math.random() * 900000);
 const btn = document.getElementById('placeOrderBtn');
+
+if (EDITING_ORDER_ID) {
+const targetOrderId = EDITING_ORDER_ID;
+btn.disabled = true; btn.textContent = 'Updating Order...';
+try {
+const custDisplayName = CURRENT_USER.company_name + (CURRENT_USER.city ? ` (${CURRENT_USER.city})` : '');
+const updatedSummary = `${summaryText} | Edited by Customer`;
+await sbPatch('orders', `order_id=eq.${encodeURIComponent(targetOrderId)}`, {
+items_summary: updatedSummary,
+total_amount: total,
+admin_seen: false
+});
+await sbInsert('alerts', {
+title: `Customer (${CURRENT_USER.company_name}) made changes in order`,
+message: `Customer (${CURRENT_USER.company_name}) made changes in order ${targetOrderId}. New Total: ₹${total.toLocaleString('en-IN')}.`,
+target_state: 'ADMIN_ONLY',
+target_category: 'ADMIN_ONLY',
+target_customer_id: 'ADMIN_LOGIN_LOG',
+offer_code: 'LOGIN_NEW'
+});
+btn.disabled = false;
+setOrderEditModeUi(null);
+if (document.getElementById('cartDispatchRemark')) document.getElementById('cartDispatchRemark').value = '';
+alert(`Order ${targetOrderId} updated & Admin notified!`);
+CART = []; renderCart(); renderProducts(); loadCustomerData(); switchTab('Orders');
+} catch (err) {
+btn.disabled = false;
+btn.textContent = `Save & Update Order (${targetOrderId})`;
+alert('Error: ' + err.message);
+}
+return;
+}
+
+const orderId = 'GM-' + Math.floor(100000 + Math.random() * 900000);
 btn.disabled = true; btn.textContent = 'Sending Order...';
 
 try {
@@ -2486,7 +2626,10 @@ ${renderFormattedOrderItemsHtml(o.items_summary, false)}
 <span style="color:#94a3b8;">${new Date(o.created_at).toLocaleDateString('en-IN')}</span>
 <strong style="color:#1B3686; margin-left:8px;">₹${o.total_amount}</strong>
 </div>
+<div style="display:flex; gap:5px; align-items:center;">
+${(String(o.status || '').toLowerCase().includes('cancel') || String(o.status || '').toLowerCase().includes('deliver')) ? '' : `<button type="button" onclick="editSubmittedOrder(${idx})" class="btn-sm btn-amber">Edit Order</button>`}
 <button type="button" onclick="repeatPreviousOrder(${idx})" class="btn-sm btn-tint">Repeat Order</button>
+</div>
 </div>
 </div>`).join('');
 }
@@ -2564,12 +2707,12 @@ osc.start(); setTimeout(() => { osc.stop(); ctx.close(); }, 250);
 
 async function loadAdminData(isBackgroundPoll = false) {
 const [ords, custs, invs, prods, rates, loginLogs] = await Promise.all([
-sbSelect('orders', 'order=created_at.desc'),
-sbSelect('customers', 'category=neq.Admin&order=company_name.asc'),
-sbSelect('invoices_lr', 'order=created_at.desc'),
-sbSelect('products', 'order=created_at.desc'),
-sbSelect('customer_rates', ''),
-sbSelect('alerts', 'target_customer_id=eq.ADMIN_LOGIN_LOG&order=created_at.desc')
+sbSelectAllPaginated('orders', 'order=created_at.desc', 5000),
+sbSelectAllPaginated('customers', 'category=neq.Admin&order=company_name.asc', 10000),
+sbSelectAllPaginated('invoices_lr', 'order=created_at.desc', 5000),
+sbSelectAllPaginated('products', 'order=created_at.desc', 2000),
+sbSelectAllPaginated('customer_rates', 'select=customer_id,product_id,custom_price', 20000),
+sbSelect('alerts', 'target_customer_id=eq.ADMIN_LOGIN_LOG&order=created_at.desc&limit=200')
 ]);
 
 ADMIN_ORDERS = ords || [];
@@ -2711,7 +2854,12 @@ const hay = `${o.order_id || ''} ${o.company_name || ''} ${o.customer_type || ''
 return hay.includes(q);
 });
 
-ordBox.innerHTML = filtered.length ? filtered.map(o => {
+const ordRenderLimit = window.ADMIN_ORD_RENDER_LIMIT || 60;
+const visibleOrders = filtered.slice(0, ordRenderLimit);
+const moreOrdersHtml = filtered.length > visibleOrders.length
+? `<button type="button" onclick="window.ADMIN_ORD_RENDER_LIMIT=(window.ADMIN_ORD_RENDER_LIMIT||60)+60; renderAdminOrdersList();" class="btn-outline" style="margin-top:6px; padding:8px; font-size:12px;">Show More Orders (${visibleOrders.length} of ${filtered.length} shown)</button>`
+: '';
+ordBox.innerHTML = visibleOrders.length ? visibleOrders.map(o => {
 const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === o.customer_id);
 const partnerObj = (custObj && custObj.assigned_partner_id) ? ADMIN_CUSTOMERS.find(p => p.customer_id === custObj.assigned_partner_id) : null;
 const routeNote = partnerObj
@@ -2720,8 +2868,12 @@ const routeNote = partnerObj
 const remarkNote = (custObj && custObj.dispatch_remark)
 ? `<div style="background:#fffbeb; color:#92400e; font-size:11px; padding:5px 8px; border-radius:8px; margin-top:6px;"><b>Dispatch Note:</b> ${custObj.dispatch_remark}</div>`
 : '';
+const wasEditedByCust = String(o.items_summary || '').includes('Edited by Customer');
+const editedBannerHtml = wasEditedByCust
+? `<div style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:11px; font-weight:800; padding:4px 8px; border-radius:7px; margin-top:5px;">✏️ Customer (${o.company_name}) made changes in order</div>`
+: '';
 const newOrderBadge = o.admin_seen === false
-? `<span style="background:#dc2626; color:#fff; font-size:9px; font-weight:800; padding:2px 6px; border-radius:99px; margin-left:5px;">NEW</span>`
+? `<span style="background:#dc2626; color:#fff; font-size:9px; font-weight:800; padding:2px 6px; border-radius:99px; margin-left:5px;">${wasEditedByCust ? 'UPDATED' : 'NEW'}</span>`
 : '';
 const statusList = ORDER_STATUS_OPTIONS.includes(o.status) ? ORDER_STATUS_OPTIONS : [o.status, ...ORDER_STATUS_OPTIONS];
 const statusOpts = statusList.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('');
@@ -2732,7 +2884,8 @@ return `
 <strong style="font-size:13px; color:#1B3686;">${o.company_name} [${o.customer_type}]${newOrderBadge}</strong>
 <span style="font-size:11px; font-weight:700;">${o.order_id}</span>
 </div>
-${renderFormattedOrderItemsHtml(o.items_summary, sortBySize, true)}
+${editedBannerHtml}
+${renderFormattedOrderItemsHtml(String(o.items_summary || '').replace(' | Edited by Customer', ''), sortBySize, true)}
 ${routeNote}
 ${remarkNote}
 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; padding-top:8px; margin-top:6px; border-top:1px solid #f1f5f9;">
@@ -2748,7 +2901,7 @@ ${String(o.status || '').toLowerCase().includes('cancel') ? '' : `<button type="
 </div>
 </div>
 </div>`;
-}).join('') : '<p style="font-size:12px; color:#94a3b8;">No matching orders found.</p>';
+}).join('') + moreOrdersHtml : '<p style="font-size:12px; color:#94a3b8;">No matching orders found.</p>';
 }
 
 async function markAllOrdersSeen() {
@@ -2903,7 +3056,12 @@ return String(a.company_name || '').localeCompare(String(b.company_name || ''));
 
 document.getElementById('filteredCustCount').textContent = filtered.length;
 const custListBox = document.getElementById('adminCustomersList');
-custListBox.innerHTML = filtered.length ? filtered.map(c => {
+const custRenderLimit = window.ADMIN_CUST_RENDER_LIMIT || 60;
+const visibleCustomers = filtered.slice(0, custRenderLimit);
+const moreCustHtml = filtered.length > visibleCustomers.length
+? `<button type="button" onclick="window.ADMIN_CUST_RENDER_LIMIT=(window.ADMIN_CUST_RENDER_LIMIT||60)+100; renderAdminCustomersList();" class="btn-outline" style="margin-top:6px; padding:8px; font-size:12px;">Show More Customers (${visibleCustomers.length} of ${filtered.length} shown)</button>`
+: '';
+custListBox.innerHTML = visibleCustomers.length ? visibleCustomers.map(c => {
 const assignDropdown = c.category === 'Retailer' ? `
 <div style="margin-top:6px; padding-top:6px; border-top:1px solid #f1f5f9; display:flex; align-items:center; gap:6px;">
 <span style="font-size:10px; font-weight:700; color:#475569;">Assigned:</span>
@@ -2946,7 +3104,7 @@ ${c.dispatch_remark ? `<div style="font-size:10px; color:#92400e; background:#ff
 </div>
 ${assignDropdown}
 </div>`;
-}).join('') : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">No matching customers found.</p>';
+}).join('') + moreCustHtml : '<p style="font-size:12px; color:#94a3b8; text-align:center; padding:12px 0;">No matching customers found.</p>';
 
 const mergeOpts = `<option value="">-- Select Customer --</option>` + ADMIN_CUSTOMERS.map(c =>
 `<option value="${c.customer_id}">${c.company_name} (${c.mobile}${c.city ? ' • ' + c.city : ''})</option>`
