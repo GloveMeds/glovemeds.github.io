@@ -154,6 +154,9 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 <label class="field-label">Transport Name</label>
 <input id="regTransport" type="text" placeholder="e.g. VRL Logistics" class="input-box" />
+<label class="field-label">Visiting Card Photo (Optional — helps us verify &amp; set your B2B rates faster)</label>
+<input id="regVisitingCardFile" type="file" accept="image/*" onchange="previewSelectedMedia('regVisitingCardFile','prevRegVisitingCard','image')" class="input-box" />
+<div id="prevRegVisitingCard"></div>
 <div id="regError" class="err-box hidden"></div>
 <button id="regBtn" type="button" onclick="handleSelfRegister()" class="btn-primary">Register &amp; Enter Portal</button>
 <button type="button" onclick="toggleAuthMode('login')" class="btn-outline">Already Registered? Sign In</button>
@@ -670,6 +673,19 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- ADMIN RATES TAB: MASTER EXCEL RATE SHEET & SINGLE CUSTOMER RATE SHEET -->
 <div id="admTabRates" class="hidden">
+<!-- STANDARD DEFAULT RATES TEMPLATE (1-CLICK APPLY FOR BOX & LOOSE) -->
+<div class="item-card" style="background:#fefce8; border-color:#fde047;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+<strong style="font-size:14px; color:#854d0e;">⚡ Standard Rate Template (Box &amp; Loose)</strong>
+<button type="button" onclick="toggleStandardRateSetupPanel()" id="toggleStdRateBtn" class="btn-sm btn-amber" style="padding:5px 9px; font-size:10px;">Set / Edit Standard Rates</button>
+</div>
+<p style="font-size:11px; color:#713f12; margin-top:3px;">Save your standard B2B rates once here. Then in the <b>Customers</b> tab, click <b>Box</b> or <b>Loose</b> under any customer's <b>Rate Update</b> button to apply all standard rates in 1 click!</p>
+<div id="standardRateSetupPanel" class="hidden" style="margin-top:10px; background:#fff; border:1px solid #fde047; border-radius:12px; padding:10px;">
+<div id="standardRateGrid" style="max-height:280px; overflow-y:auto;"></div>
+<button id="saveStdRatesBtn" type="button" onclick="saveStandardDefaultRates()" class="btn-primary" style="background:#b45309; margin-top:10px; padding:10px;">Save Standard Box &amp; Loose Rates</button>
+</div>
+</div>
+
 <!-- EXCEL MASTER RATE SHEET (DOWNLOAD ALL CUSTOMERS & UPLOAD BULK RATES AT ONCE) -->
 <div class="item-card" style="background:#eff6ff; border-color:#93c5fd;">
 <strong style="font-size:14px; color:#1B3686;">Master Excel Rate Sheet (All Customers &times; All Products)</strong>
@@ -1413,10 +1429,19 @@ return;
 
 btn.disabled = true; btn.textContent = 'Creating Account...'; err.classList.add('hidden');
 try {
+let visitingCardUrl = '';
+const vcInp = document.getElementById('regVisitingCardFile');
+if (vcInp && vcInp.files && vcInp.files.length > 0) {
+btn.textContent = 'Uploading Visiting Card...';
+visitingCardUrl = await uploadFileRest('regVisitingCardFile', 'VCARD');
+btn.textContent = 'Creating Account...';
+}
+const initialRemark = visitingCardUrl ? `[[VC:${visitingCardUrl}]]` : '';
 const created = await sbInsert('customers', {
 customer_id: 'CUST-' + Math.floor(1000 + Math.random() * 9000),
 company_name: name,
 mobile, pin, extra_mobiles, category, state, city, transport_name,
+dispatch_remark: initialRemark,
 assigned_partner_id: '',
 failed_attempts: 0,
 is_locked: false
@@ -3097,23 +3122,33 @@ const newCustBadge = isNewCustomerRecord(c)
 ? `<span style="background:#dcfce7; color:#166534; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px; margin-left:4px;">NEW</span>`
 : '';
 const custRateCount = ADMIN_RATES.filter(r => r.customer_id === c.customer_id).length;
+const { cleanRemark, visitingCardUrl } = parseCustomerVisitingCard(c.dispatch_remark);
+const vcBtnHtml = visitingCardUrl
+? `<button type="button" onclick="openAlertImageLightbox('${visitingCardUrl}')" class="btn-sm btn-tint" style="padding:1px 6px; font-size:9px; margin-left:4px; border:1px solid #93c5fd;">🪪 Visiting Card</button>`
+: '';
 const highlightedName = highlightSearchMatch(c.company_name, qRaw);
 const highlightedAddr = highlightSearchMatch(`${c.city ? c.city + ', ' : ''}${c.state}`, qRaw);
 const isTopHit = !!(q && String(c.company_name || '').toLowerCase().includes(q));
 
 return `
 <div class="item-card" style="padding:8px 10px; margin-bottom:5px; border-radius:12px; border-color:${isTopHit ? '#eab308' : (isLocked ? '#fca5a5' : (isNewCustomerRecord(c) ? '#86efac' : '#e2e8f0'))}; background:${isTopHit ? '#fefce8' : '#fff'};">
-<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap;">
 <div style="flex:1; min-width:170px;">
-<strong style="font-size:12px;">${highlightedName}</strong>${newCustBadge}${onlineBadge}${lockBadge}
+<div style="display:flex; align-items:center; flex-wrap:wrap; gap:2px;"><strong style="font-size:12px;">${highlightedName}</strong>${vcBtnHtml}${newCustBadge}${onlineBadge}${lockBadge}</div>
 <div style="font-size:10px; color:#64748b; line-height:1.3;">Mob: ${c.mobile}${c.extra_mobiles ? ' / ' + c.extra_mobiles : ''} • PIN: <b>${c.pin || '----'}</b> • <b>${c.category}</b> • ${highlightedAddr}</div>
 <div style="font-size:10px; color:#475569; line-height:1.3;">Transport: <b>${c.transport_name || 'N/A'}</b> • Rates: <b>${custRateCount}</b></div>
-${c.dispatch_remark ? `<div style="font-size:10px; color:#92400e; background:#fffbeb; padding:2px 6px; border-radius:5px; margin-top:2px;"><b>Note:</b> ${c.dispatch_remark}</div>` : ''}
+${cleanRemark ? `<div style="font-size:10px; color:#92400e; background:#fffbeb; padding:2px 6px; border-radius:5px; margin-top:2px;"><b>Note:</b> ${cleanRemark}</div>` : ''}
 </div>
-<div style="display:flex; flex-direction:row; align-items:center; gap:4px; flex-shrink:0;">
+<div style="display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex-shrink:0;">
+<div style="display:flex; flex-direction:row; align-items:center; gap:4px;">
 <button type="button" onclick="openEditCustomerModal('${c.customer_id}')" class="btn-sm btn-tint" style="padding:4px 7px; font-size:10px;">Edit</button>
 <button type="button" onclick="jumpToCustomerRates('${c.customer_id}')" class="btn-sm btn-green" style="padding:4px 7px; font-size:10px;">Rate Update</button>
 <button type="button" onclick="openAdminResetPinModal('${c.customer_id}')" class="btn-sm ${isLocked ? 'btn-red' : 'btn-amber'}" style="padding:4px 7px; font-size:10px;">${isLocked ? 'Unlock' : 'Reset PIN'}</button>
+</div>
+<div style="display:flex; flex-direction:row; align-items:center; gap:4px;">
+<button type="button" onclick="applyStandardRatesToCustomer('${c.customer_id}', 'Box Range')" class="btn-sm" style="padding:3px 9px; font-size:10px; background:#1B3686;">+ Box</button>
+<button type="button" onclick="applyStandardRatesToCustomer('${c.customer_id}', 'Loose Gloves')" class="btn-sm" style="padding:3px 9px; font-size:10px; background:#0f766e;">+ Loose</button>
+</div>
 </div>
 </div>
 ${assignDropdown}
@@ -3128,6 +3163,134 @@ const m2 = document.getElementById('mergeSecondaryCustId');
 if (m1) m1.innerHTML = mergeOpts;
 if (m2) m2.innerHTML = mergeOpts;
 }
+function parseCustomerVisitingCard(rawRemark) {
+const txt = String(rawRemark || '');
+const m = txt.match(/\[\[VC:(https?:\/\/[^\]]+)\]\]/i);
+if (!m) return { cleanRemark: txt, visitingCardUrl: '' };
+return {
+cleanRemark: txt.replace(m[0], '').trim(),
+visitingCardUrl: m[1].trim()
+};
+}
+
+const STD_RATE_CUST_ID = 'STD_DEFAULT_RATES';
+
+function toggleStandardRateSetupPanel() {
+const panel = document.getElementById('standardRateSetupPanel');
+if (!panel) return;
+const willShow = panel.classList.contains('hidden');
+panel.classList.toggle('hidden', !willShow);
+if (willShow) renderStandardRateSetupGrid();
+}
+
+function renderStandardRateSetupGrid() {
+const box = document.getElementById('standardRateGrid');
+if (!box) return;
+if (!PRODUCTS.length) {
+box.innerHTML = '<div style="font-size:12px; color:#64748b;">No products available.</div>';
+return;
+}
+const sortedProds = [...PRODUCTS].sort((a, b) =>
+String(a.range_type || 'Box Range').localeCompare(String(b.range_type || 'Box Range')) ||
+String(a.name || '').localeCompare(String(b.name || ''))
+);
+box.innerHTML = sortedProds.map(p => {
+const existing = ADMIN_RATES.find(r => String(r.customer_id) === STD_RATE_CUST_ID && String(r.product_id) === String(p.product_id));
+const val = existing ? existing.custom_price : '';
+const secBadge = (p.range_type || 'Box Range') === 'Box Range'
+? '<span style="background:#dbeafe; color:#1e40af; font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px;">BOX</span>'
+: '<span style="background:#ccfbf1; color:#115e59; font-size:9px; font-weight:800; padding:1px 5px; border-radius:4px;">LOOSE</span>';
+return `
+<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f1f5f9; gap:8px;">
+<div style="font-size:11px; flex:1;">
+${secBadge} <b>${p.name}</b>
+<div style="font-size:10px; color:#64748b;">MRP: ₹${p.retailer_price || 0}</div>
+</div>
+<input type="number" step="any" data-std-pid="${p.product_id}" class="std-default-rate-inp input-box" style="width:95px; padding:6px 8px; font-size:12px;" placeholder="Std ₹" value="${val}" />
+</div>`;
+}).join('');
+}
+
+async function saveStandardDefaultRates() {
+const inputs = Array.from(document.querySelectorAll('.std-default-rate-inp'));
+const toUpsert = [];
+const toDeletePids = [];
+
+inputs.forEach(inp => {
+const pid = inp.getAttribute('data-std-pid');
+const val = String(inp.value || '').trim();
+if (val !== '' && Number(val) > 0) {
+toUpsert.push({ customer_id: STD_RATE_CUST_ID, product_id: pid, custom_price: Number(val) });
+} else {
+toDeletePids.push(pid);
+}
+});
+
+const btn = document.getElementById('saveStdRatesBtn');
+if (btn) { btn.disabled = true; btn.textContent = 'Saving Standard Rates...'; }
+try {
+if (toUpsert.length > 0) {
+await sbInsert('customer_rates', toUpsert, true, 'customer_id,product_id');
+}
+for (const pid of toDeletePids) {
+const hadOld = ADMIN_RATES.some(r => String(r.customer_id) === STD_RATE_CUST_ID && String(r.product_id) === pid);
+if (hadOld) {
+await sbDelete('customer_rates', `customer_id=eq.${encodeURIComponent(STD_RATE_CUST_ID)}&product_id=eq.${encodeURIComponent(pid)}`);
+}
+}
+alert(`Saved ${toUpsert.length} Standard Rate(s)! Now you can click + Box or + Loose on any customer.`);
+loadAdminData();
+} catch (err) {
+alert('Error saving standard rates: ' + err.message);
+}
+if (btn) { btn.disabled = false; btn.textContent = 'Save Standard Box & Loose Rates'; }
+}
+
+async function applyStandardRatesToCustomer(cid, rangeTypeLabel) {
+const cust = ADMIN_CUSTOMERS.find(c => String(c.customer_id) === String(cid));
+const custName = cust ? cust.company_name : cid;
+const matchingProducts = PRODUCTS.filter(p => (p.range_type || 'Box Range') === rangeTypeLabel);
+const stdRatesForSection = [];
+
+matchingProducts.forEach(p => {
+const stdEntry = ADMIN_RATES.find(r => String(r.customer_id) === STD_RATE_CUST_ID && String(r.product_id) === String(p.product_id) && Number(r.custom_price) > 0);
+if (stdEntry) {
+stdRatesForSection.push({
+customer_id: cid,
+product_id: p.product_id,
+custom_price: Number(stdEntry.custom_price)
+});
+}
+});
+
+if (!stdRatesForSection.length) {
+alert(`No Standard ${rangeTypeLabel} rates set yet! Go to Rates tab -> click "Set / Edit Standard Rates" to save your standard rates first.`);
+switchAdminTab('Rates');
+const panel = document.getElementById('standardRateSetupPanel');
+if (panel && panel.classList.contains('hidden')) toggleStandardRateSetupPanel();
+return;
+}
+
+if (!confirm(`Apply ${stdRatesForSection.length} standard ${rangeTypeLabel} rate(s) to "${custName}" and notify customer?`)) return;
+
+try {
+await sbInsert('customer_rates', stdRatesForSection, true, 'customer_id,product_id');
+await sbInsert('alerts', {
+title: 'Special Rate Updated',
+message: `Your special ${rangeTypeLabel} rates (${stdRatesForSection.length} products) are updated, you can have a check.`,
+target_state: 'All',
+target_category: 'All',
+target_customer_id: cid,
+offer_code: 'RATE'
+});
+delete RATE_DRAFT_BY_CUST[cid];
+alert(`Applied ${stdRatesForSection.length} standard ${rangeTypeLabel} rate(s) to ${custName}! If 1-2 products need special pricing, click Rate Update to adjust.`);
+loadAdminData();
+} catch (err) {
+alert('Error applying standard rates: ' + err.message);
+}
+}
+
 function jumpToCustomerRates(cid) {
 switchAdminTab('Rates');
 const sel = document.getElementById('rateCustomerId');
@@ -3400,7 +3563,9 @@ editCatCustom.value = c.category || '';
 }
 document.getElementById('editCustCity').value = c.city || '';
 document.getElementById('editCustTransport').value = c.transport_name || '';
-document.getElementById('editCustRemark').value = c.dispatch_remark || '';
+const { cleanRemark: edCleanRem, visitingCardUrl: edVcUrl } = parseCustomerVisitingCard(c.dispatch_remark);
+window.EDIT_CUST_VC_URL = edVcUrl || '';
+document.getElementById('editCustRemark').value = edCleanRem || '';
 document.getElementById('editCustomerModal').classList.remove('hidden');
 }
 
@@ -3414,7 +3579,10 @@ extra_mobiles: normalizeExtraMobilesList(document.getElementById('editCustExtraM
 category: getSelectedCategory('editCustCategory', 'editCustCustomCategory') || 'Retailer',
 city: document.getElementById('editCustCity').value.trim(),
 transport_name: document.getElementById('editCustTransport').value.trim(),
-dispatch_remark: document.getElementById('editCustRemark').value.trim()
+dispatch_remark: (() => {
+const rem = document.getElementById('editCustRemark').value.trim();
+return window.EDIT_CUST_VC_URL ? `${rem} [[VC:${window.EDIT_CUST_VC_URL}]]`.trim() : rem;
+})()
 });
 document.getElementById('editCustomerModal').classList.add('hidden');
 alert('Customer updated!');
