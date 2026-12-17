@@ -1430,29 +1430,55 @@ return;
 btn.disabled = true; btn.textContent = 'Creating Account...'; err.classList.add('hidden');
 try {
 let visitingCardUrl = '';
+let vcUploadWarning = '';
 const vcInp = document.getElementById('regVisitingCardFile');
 if (vcInp && vcInp.files && vcInp.files.length > 0) {
 btn.textContent = 'Uploading Visiting Card...';
+try {
 visitingCardUrl = await uploadFileRest('regVisitingCardFile', 'VCARD');
+} catch (vcErr) {
+vcUploadWarning = ' (Note: Visiting card photo could not be uploaded; you can share it with admin later.)';
+}
 btn.textContent = 'Creating Account...';
 }
 const initialRemark = visitingCardUrl ? `[[VC:${visitingCardUrl}]]` : '';
-const created = await sbInsert('customers', {
+const newCustPayload = {
 customer_id: 'CUST-' + Math.floor(1000 + Math.random() * 9000),
 company_name: name,
-mobile, pin, extra_mobiles, category, state, city, transport_name,
+mobile,
+pin,
+extra_mobiles: extra_mobiles || '',
+category,
+state,
+city,
+transport_name: transport_name || '',
 dispatch_remark: initialRemark,
 assigned_partner_id: '',
 failed_attempts: 0,
 is_locked: false
-});
+};
+
+let created = null;
+try {
+created = await sbInsert('customers', newCustPayload);
+} catch (firstErr) {
+// Retry once after short pause in case iOS Safari dropped an idle connection
+await new Promise(r => setTimeout(r, 500));
+created = await sbInsert('customers', newCustPayload);
+}
+
 btn.disabled = false; btn.textContent = 'Register & Enter Portal';
+if (vcUploadWarning) alert('Account registered!' + vcUploadWarning);
 notifyAdminCustomerLogin(created[0], true);
 LINKED_FIRMS = [created[0]];
 enterPortal(created[0], true);
 } catch (error) {
 btn.disabled = false; btn.textContent = 'Register & Enter Portal';
-err.textContent = 'Error: ' + error.message; err.classList.remove('hidden');
+const msg = String(error && error.message ? error.message : 'Network error');
+const friendly = msg.toLowerCase().includes('load failed') || msg.toLowerCase().includes('failed to fetch')
+? 'Connection interrupted while registering. Please check your internet/VPN/content-blocker and tap "Register & Enter Portal" again.'
+: ('Error: ' + msg);
+err.textContent = friendly; err.classList.remove('hidden');
 }
 }
 
