@@ -302,6 +302,25 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- ADMIN 1: ALL ORDERS & AUTO PROFORMA INVOICE GENERATOR -->
 <div id="admTabOrders">
+<div class="item-card" style="background:#EEF3FF; border-color:#c7d2fe; margin-top:0; margin-bottom:14px;">
+<strong style="font-size:14px; color:#1B3686; display:block; margin-bottom:8px;">Auto Proforma Invoice (PI) Builder from Order</strong>
+<div class="pi-subtabs">
+<button type="button" onclick="switchPiCompanyTab('MVA')" id="piTabBtnMVA" class="pi-tab-btn active">PI in MVA-5%</button>
+<button type="button" onclick="switchPiCompanyTab('TM')" id="piTabBtnTM" class="pi-tab-btn">PI in TM-18%</button>
+<button type="button" onclick="switchPiCompanyTab('SW')" id="piTabBtnSW" class="pi-tab-btn">PI in SW-18%</button>
+</div>
+
+<label class="field-label">Select Customer Order</label>
+<select id="piSourceOrderId" onchange="onPiOrderOrCompanyChanged()" class="input-box"></select>
+
+<div id="autoPiCompanyNote" style="font-size:11px; color:#1e3a8a; font-weight:700; margin-top:8px;"></div>
+<div id="autoPiPreviewBox" style="margin-top:10px; background:#fff; border-radius:12px; padding:10px; border:1px solid #cbd5e1; overflow-x:auto;"></div>
+
+<div class="grid-2" style="margin-top:10px;">
+<button id="piUploadDirectBtn" type="button" onclick="uploadGeneratedPiToCustomer()" class="btn-sm" style="padding:10px 8px; text-align:center; background:#15803d;">1. OK &amp; Upload to Customer</button>
+<button id="piEditToggleBtn" type="button" onclick="togglePiEditMode()" class="btn-sm btn-amber" style="padding:10px 8px; text-align:center;">2. Edit PI (Rate / GST / Size)</button>
+</div>
+</div>
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
 <strong style="font-size:15px;">Incoming Customer Orders</strong>
 <button type="button" onclick="loadAdminData()" class="btn-sm btn-tint">Refresh</button>
@@ -330,25 +349,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 <div id="adminOrdersList"></div>
 
-<div class="item-card" style="background:#EEF3FF; border-color:#c7d2fe; margin-top:16px;">
-<strong style="font-size:14px; color:#1B3686; display:block; margin-bottom:8px;">Auto Proforma Invoice (PI) Builder from Order</strong>
-<div class="pi-subtabs">
-<button type="button" onclick="switchPiCompanyTab('MVA')" id="piTabBtnMVA" class="pi-tab-btn active">PI in MVA-5%</button>
-<button type="button" onclick="switchPiCompanyTab('TM')" id="piTabBtnTM" class="pi-tab-btn">PI in TM-18%</button>
-<button type="button" onclick="switchPiCompanyTab('SW')" id="piTabBtnSW" class="pi-tab-btn">PI in SW-18%</button>
-</div>
 
-<label class="field-label">Select Customer Order</label>
-<select id="piSourceOrderId" onchange="onPiOrderOrCompanyChanged()" class="input-box"></select>
-
-<div id="autoPiCompanyNote" style="font-size:11px; color:#1e3a8a; font-weight:700; margin-top:8px;"></div>
-<div id="autoPiPreviewBox" style="margin-top:10px; background:#fff; border-radius:12px; padding:10px; border:1px solid #cbd5e1; overflow-x:auto;"></div>
-
-<div class="grid-2" style="margin-top:10px;">
-<button id="piUploadDirectBtn" type="button" onclick="uploadGeneratedPiToCustomer()" class="btn-sm" style="padding:10px 8px; text-align:center; background:#15803d;">1. OK &amp; Upload to Customer</button>
-<button id="piEditToggleBtn" type="button" onclick="togglePiEditMode()" class="btn-sm btn-amber" style="padding:10px 8px; text-align:center;">2. Edit PI (Rate / GST / Size)</button>
-</div>
-</div>
 </div>
 
 <!-- ADMIN 2: PRODUCTS MANAGER -->
@@ -2499,7 +2500,7 @@ const titleText = inv.invoice_no
 : (inv.proforma_pdf_url && !inv.invoice_pdf_url && !inv.lr_copy_url ? 'Proforma Invoice' : 'Transport / Dispatch Document');
 
 const pi1Btn = inv.proforma_pdf_url
-? (String(inv.proforma_pdf_url).endsWith('.svg') || String(inv.proforma_pdf_url).endsWith('.html')
+? (/\.(svg|html|jpg|jpeg|png|webp)(\?|$)/i.test(String(inv.proforma_pdf_url))
 ? `<button type="button" onclick="openInAppPiViewer('${inv.proforma_pdf_url}', '${(inv.invoice_no || 'Proforma Invoice').replace(/'/g, "\\'")}')" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI</button>`
 : `<a href="${inv.proforma_pdf_url}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 1</a>`)
 : '';
@@ -2548,7 +2549,7 @@ bodyEl.innerHTML = '<div style="padding:20px; text-align:center; font-size:12px;
 modal.classList.remove('hidden');
 
 try {
-if (String(url).endsWith('.svg')) {
+if (/\.(svg|jpg|jpeg|png|webp)(\?|$)/i.test(String(url))) {
 bodyEl.innerHTML = `<img src="${url}" style="width:100%; height:auto; display:block; border-radius:6px;" />`;
 } else {
 const res = await fetch(url);
@@ -2919,19 +2920,26 @@ const hay = `${o.order_id || ''} ${o.company_name || ''} ${o.customer_type || ''
 return hay.includes(q);
 });
 
-const ordRenderLimit = window.ADMIN_ORD_RENDER_LIMIT || 60;
-const visibleOrders = filtered.slice(0, ordRenderLimit);
-const moreOrdersHtml = filtered.length > visibleOrders.length
-? `<button type="button" onclick="window.ADMIN_ORD_RENDER_LIMIT=(window.ADMIN_ORD_RENDER_LIMIT||60)+60; renderAdminOrdersList();" class="btn-outline" style="margin-top:6px; padding:8px; font-size:12px;">Show More Orders (${visibleOrders.length} of ${filtered.length} shown)</button>`
-: '';
-ordBox.innerHTML = visibleOrders.length ? visibleOrders.map(o => {
+window.EXPANDED_ORDER_DATES = window.EXPANDED_ORDER_DATES || {};
+const groupedByDate = new Map();
+filtered.forEach(o => {
+const dKey = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN', { day:'2-digit', month:'2-digit', year:'numeric' }) : 'Unknown Date';
+if (!groupedByDate.has(dKey)) groupedByDate.set(dKey, []);
+groupedByDate.get(dKey).push(o);
+});
+const isSearchingOrFiltering = Boolean(q || (stFilter && stFilter !== 'All'));
+const buildSingleOrderCardHtml = (o) => {
 const custObj = ADMIN_CUSTOMERS.find(c => c.customer_id === o.customer_id);
 const partnerObj = (custObj && custObj.assigned_partner_id) ? ADMIN_CUSTOMERS.find(p => p.customer_id === custObj.assigned_partner_id) : null;
 const routeNote = partnerObj
 ? `<div style="background:#ecfdf5; color:#065f46; font-size:11px; padding:5px 8px; border-radius:8px; margin-top:6px;">Assigned Area ${partnerObj.category}: <b>${partnerObj.company_name}</b> (${partnerObj.mobile})</div>`
 : '';
-const remarkNote = (custObj && custObj.dispatch_remark)
-? `<div style="background:#fffbeb; color:#92400e; font-size:11px; padding:5px 8px; border-radius:8px; margin-top:6px;"><b>Dispatch Note:</b> ${custObj.dispatch_remark}</div>`
+const parsedCustRem = (custObj && custObj.dispatch_remark) ? parseCustomerVisitingCard(custObj.dispatch_remark) : { cleanRemark: '', visitingCardUrl: '' };
+const vcChip = parsedCustRem.visitingCardUrl
+? `<button type="button" onclick="openAlertImageLightbox('${parsedCustRem.visitingCardUrl}')" class="btn-sm btn-tint" style="padding:2px 7px; font-size:10px; margin-left:4px; border:1px solid #93c5fd;">🪪 Visiting Card</button>`
+: '';
+const remarkNote = (parsedCustRem.cleanRemark || parsedCustRem.visitingCardUrl)
+? `<div style="background:#fffbeb; color:#92400e; font-size:11px; padding:5px 8px; border-radius:8px; margin-top:6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px;"><span>${parsedCustRem.cleanRemark ? '<b>Dispatch Note:</b> ' + parsedCustRem.cleanRemark : '<b>Customer Attachment:</b>'}</span>${vcChip}</div>`
 : '';
 const wasEditedByCust = String(o.items_summary || '').includes('Edited by Customer');
 const editedBannerHtml = wasEditedByCust
@@ -2966,7 +2974,36 @@ ${String(o.status || '').toLowerCase().includes('cancel') ? '' : `<button type="
 </div>
 </div>
 </div>`;
-}).join('') + moreOrdersHtml : '<p style="font-size:12px; color:#94a3b8;">No matching orders found.</p>';
+};
+if (!filtered.length) {
+ordBox.innerHTML = '<p style="font-size:12px; color:#94a3b8;">No matching orders found.</p>';
+return;
+}
+const dateEntries = Array.from(groupedByDate.entries());
+ordBox.innerHTML = dateEntries.map(([dKey, ordersForDate], idx) => {
+const dayTotal = ordersForDate.reduce((s, x) => s + (Number(x.total_amount) || 0), 0);
+const hasUnseen = ordersForDate.some(x => x.admin_seen === false);
+// Default: expand if searching/filtering, or if explicitly toggled open
+const isExpanded = isSearchingOrFiltering ? true : (window.EXPANDED_ORDER_DATES[dKey] !== undefined ? window.EXPANDED_ORDER_DATES[dKey] : (idx === 0));
+const safeDateKey = dKey.replace(/'/g, "\\'");
+return `
+<div style="margin-bottom:8px; border:1px solid ${hasUnseen ? '#fca5a5' : '#cbd5e1'}; border-radius:12px; background:#fff; overflow:hidden;">
+<button type="button" onclick="toggleOrderDateGroup('${safeDateKey}')" style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:${isExpanded ? '#EEF3FF' : '#f8fafc'}; border:none; cursor:pointer; text-align:left; font-size:12px;">
+<span style="font-weight:800; color:#1B3686;">${isExpanded ? '▾' : '▸'} ${dKey} <span style="font-weight:600; color:#475569;">(${ordersForDate.length} order${ordersForDate.length === 1 ? '' : 's'})</span>${hasUnseen ? ' <span style="background:#dc2626; color:#fff; font-size:9px; padding:1px 5px; border-radius:99px; margin-left:4px;">NEW</span>' : ''}</span>
+<span style="font-weight:800; color:#15803d;">₹${dayTotal.toLocaleString('en-IN')}</span>
+</button>
+<div style="padding:${isExpanded ? '8px 8px 2px 8px' : '0'}; display:${isExpanded ? 'block' : 'none'};">
+${ordersForDate.map(buildSingleOrderCardHtml).join('')}
+</div>
+</div>`;
+}).join('');
+}
+
+function toggleOrderDateGroup(dKey) {
+window.EXPANDED_ORDER_DATES = window.EXPANDED_ORDER_DATES || {};
+const current = window.EXPANDED_ORDER_DATES[dKey];
+window.EXPANDED_ORDER_DATES[dKey] = !(current === true);
+renderAdminOrdersList();
 }
 
 async function markAllOrdersSeen() {
@@ -4874,6 +4911,40 @@ return `<?xml version="1.0" encoding="UTF-8"?>
 </svg>`;
 }
 
+function convertSvgToJpegBlob(svgString, width = 820, height = 600) {
+return new Promise((resolve, reject) => {
+const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+const url = URL.createObjectURL(svgBlob);
+const img = new Image();
+img.onload = () => {
+try {
+const scale = 2;
+const canvas = document.createElement('canvas');
+canvas.width = (img.width || width) * scale;
+canvas.height = (img.height || height) * scale;
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#ffffff';
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.scale(scale, scale);
+ctx.drawImage(img, 0, 0);
+URL.revokeObjectURL(url);
+canvas.toBlob(b => {
+if (b) resolve(b);
+else reject(new Error('Canvas JPEG conversion failed'));
+}, 'image/jpeg', 0.94);
+} catch (e) {
+URL.revokeObjectURL(url);
+reject(e);
+}
+};
+img.onerror = () => {
+URL.revokeObjectURL(url);
+reject(new Error('Failed to render PI SVG to image'));
+};
+img.src = url;
+});
+}
+
 async function uploadGeneratedPiToCustomer() {
 const orderId = document.getElementById('piSourceOrderId')?.value;
 if (!orderId) { alert('Please select a customer order first.'); return; }
@@ -4904,12 +4975,22 @@ btn.disabled = true; btn.textContent = 'Uploading PI...';
 
 try {
 const svgDoc = buildPiSvgDocument(compInfo, toCustomerName, ord.order_id, rows);
-const blob = new Blob([svgDoc], { type: 'image/svg+xml' });
-const path = `PI_AUTO_${ACTIVE_PI_COMPANY}_${ord.order_id}_${Date.now()}.svg`;
+const hMatch = svgDoc.match(/height="(\d+)"/);
+const svgH = hMatch ? Number(hMatch[1]) : 540;
+let blob, path, contentType;
+try {
+blob = await convertSvgToJpegBlob(svgDoc, 820, svgH);
+path = `PI_AUTO_${ACTIVE_PI_COMPANY}_${ord.order_id}_${Date.now()}.jpg`;
+contentType = 'image/jpeg';
+} catch (convErr) {
+blob = new Blob([svgDoc], { type: 'image/svg+xml' });
+path = `PI_AUTO_${ACTIVE_PI_COMPANY}_${ord.order_id}_${Date.now()}.svg`;
+contentType = 'image/svg+xml';
+}
 
 const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/glovemeds-docs/${path}`, {
 method: "POST",
-headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "image/svg+xml", "x-upsert": "true" },
+headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": contentType, "x-upsert": "true" },
 body: blob
 });
 if (!upRes.ok) throw new Error(await upRes.text());
