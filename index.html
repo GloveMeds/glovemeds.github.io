@@ -101,6 +101,9 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <span>GloveMeds</span>
 </div>
 <p style="color:#64748b; font-size:13px; margin-top:8px;">B2B Gloves &amp; Masks Ordering Portal</p>
+<div id="iosInAppBrowserNotice" class="hidden" style="background:#fffbeb; border:1px solid #fcd34d; color:#92400e; font-size:12px; font-weight:600; line-height:1.45; padding:10px 12px; border-radius:12px; margin-top:12px; text-align:left;">
+<b>On iPhone?</b> Tap the <b>Safari compass icon (bottom-right)</b> to open in Safari for smooth registration &amp; login.
+</div>
 </div>
 
 <!-- SIGN IN BOX -->
@@ -5238,6 +5241,18 @@ document.getElementById('adminView').classList.add('hidden');
 document.getElementById('loginScreen').classList.remove('hidden');
 toggleAuthMode('login');
 }
+
+function checkIosInAppBrowser() {
+const el = document.getElementById('iosInAppBrowserNotice');
+if (!el) return;
+const ua = navigator.userAgent || '';
+const isIos = /iPhone|iPad|iPod/i.test(ua);
+const isInApp = /WhatsApp|Instagram|FBAN|FBAV|Line|MicroMessenger|wv\)/i.test(ua);
+if (isIos && isInApp) {
+el.classList.remove('hidden');
+}
+}
+checkIosInAppBrowser();
 </script>
 </body>
 </html>
