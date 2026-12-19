@@ -18,7 +18,7 @@ html, body { max-width: 100%; overflow-x: hidden; background: #f1f5f9; color: #1
 #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(180deg, #1B3686 0%, #12255E 100%); }
 .card-login { background: #fff; width: 100%; max-width: 420px; border-radius: 24px; padding: 26px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
 .logo-badge { display: inline-flex; align-items: center; gap: 8px; background: #1B3686; color: #fff; font-weight: 800; font-size: 25px; padding: 10px 22px; border-radius: 14px; letter-spacing: -0.02em; }
-.field-label { display: block; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; margin: 11px 0 4px; }
+.field-label { display: block; font-size: 12px; font-weight: 800; color: #334155; text-transform: uppercase; margin: 11px 0 4px; }
 .input-box { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; background: #fff; }
 .input-box:focus { border-color: #1B3686; }
 .btn-primary { width: 100%; background: #1B3686; color: #fff; border: none; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 16px; }
@@ -27,7 +27,7 @@ html, body { max-width: 100%; overflow-x: hidden; background: #f1f5f9; color: #1
 .err-box { background: #fef2f2; color: #dc2626; font-size: 12px; font-weight: 600; padding: 10px; border-radius: 8px; margin-top: 12px; }
 #appScreen { width: 100%; max-width: 560px; margin: 0 auto; min-height: 100vh; background: #f8fafc; padding-bottom: 84px; box-shadow: 0 0 20px rgba(0,0,0,0.08); overflow-x: hidden; }
 header { background: #1B3686; color: #fff; padding: 10px 12px; position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; }
-.btn-header { background: rgba(255,255,255,0.18); color: #fff; border: none; padding: 6px 8px; border-radius: 9px; font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.btn-header { background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .badge-pill { background: rgba(255,255,255,0.2); font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 700; margin-left: 6px; text-transform: uppercase; }
 
 .container { padding: 16px; }
@@ -49,20 +49,20 @@ header { background: #1B3686; color: #fff; padding: 10px 12px; position: sticky;
 input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
 .prod-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
-.btn-sm { background: #1B3686; color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn-sm { background: #1B3686; color: #fff; border: none; padding: 8px 12px; border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-block; }
 .btn-tint { background: #EEF3FF; color: #1B3686; }
 .btn-amber { background: #fef3c7; color: #92400e; }
 .btn-green { background: #dcfce7; color: #166534; }
 .btn-red { background: #fee2e2; color: #b91c1c; }
 .new-tag { background: #dcfce7; color: #166534; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
 .pack-tag { background: #EEF3FF; color: #1B3686; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 7px; display: inline-block; margin-top: 5px; border: 1px solid #c7d2fe; }
-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 560px; margin: 0 auto; background: #fff; border-top: 1px solid #e2e8f0; display: grid; grid-template-columns: repeat(5, 1fr); padding: 10px 0; text-align: center; z-index: 20; }
-nav button { background: none; border: none; font-size: 11px; font-weight: 600; color: #64748b; cursor: pointer; padding: 2px; }
-nav button.active { color: #1B3686; font-weight: 800; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 560px; margin: 0 auto; background: #fff; border-top: 2px solid #cbd5e1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px 6px; text-align: center; z-index: 20; box-shadow: 0 -4px 12px rgba(15,23,42,0.08); }
+nav button { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; color: #334155; cursor: pointer; padding: 9px 2px; transition: all 0.15s ease; }
+nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; font-weight: 800; box-shadow: 0 2px 8px rgba(27,54,134,0.35); }
 .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; overflow-y: auto; }
 .modal-card { background: #fff; border-radius: 20px; padding: 20px; max-width: 410px; width: 100%; max-height: 90vh; overflow-y: auto; }
 .sub-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 14px; }
-.sub-tab-btn { padding: 7px 1px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font-size: 9px; font-weight: 700; color: #475569; cursor: pointer; position: relative; line-height: 1.2; }
+.sub-tab-btn { padding: 8px 2px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 10px; font-weight: 800; color: #334155; cursor: pointer; position: relative; line-height: 1.2; }
 .sub-tab-btn.active { background: #1B3686; color: #fff; border-color: #1B3686; }
 .notif-dot { background: #dc2626; color: #fff; font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 99px; margin-left: 2px; }
 .filter-pills { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -211,7 +211,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <section id="tabBoxRange">
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
 <div>
-<strong style="font-size:15px;">Box</strong>
+<strong style="font-size:16px; font-weight:800; color:#1B3686;">Box</strong>
 <span style="display:block; font-size:11px; color:#64748b;">1 Carton = 20 Boxes per size • Tap photo to zoom</span>
 </div>
 <label style="font-size:12px; font-weight:700; color:#1B3686; cursor:pointer;">
@@ -225,7 +225,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 <section id="tabLooseGloves" class="hidden">
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
 <div>
-<strong style="font-size:15px;">Loose</strong>
+<strong style="font-size:16px; font-weight:800; color:#1B3686;">Loose</strong>
 <span style="display:block; font-size:11px; color:#64748b;">Gunny / Bag / Carton per size • Tap photo to zoom</span>
 </div>
 <label style="font-size:12px; font-weight:700; color:#1B3686; cursor:pointer;">
@@ -244,7 +244,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 <button type="button" onclick="cancelEditSubmittedOrder()" class="btn-sm btn-red" style="padding:5px 8px; font-size:10px; white-space:nowrap;">Cancel Edit</button>
 </div>
-<strong style="font-size:15px; display:block; margin-bottom:12px;">Order Summary</strong>
+<strong style="font-size:16px; font-weight:800; color:#1B3686; display:block; margin-bottom:12px;">Order Summary</strong>
 <div id="cartItems"></div>
 <div id="cartSummary" class="item-card hidden">
 <div style="display:flex; justify-content:space-between; font-weight:800; font-size:15px;">
@@ -259,14 +259,14 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- TAB 4: INVOICES & LR -->
 <section id="tabInvoices" class="hidden">
-<strong style="font-size:15px; display:block;">Invoices &amp; Transport Dockets</strong>
-<p style="font-size:12px; color:#64748b; margin-bottom:12px;">Private vault — visible only to your account</p>
+<strong style="font-size:16px; font-weight:800; color:#1B3686; display:block;">Invoices &amp; Transport Dockets</strong>
+<p style="font-size:12px; color:#475569; margin-bottom:12px;">Private vault — visible only to your account</p>
 <div id="invoiceList"></div>
 </section>
 
 <!-- TAB 5: ORDERS -->
 <section id="tabOrders" class="hidden">
-<strong style="font-size:15px; display:block; margin-bottom:12px;">Order History</strong>
+<strong style="font-size:16px; font-weight:800; color:#1B3686; display:block; margin-bottom:12px;">Order History</strong>
 <div id="orderList"></div>
 </section>
 </div>
@@ -325,7 +325,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 </div>
 </div>
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-<strong style="font-size:15px;">Incoming Customer Orders</strong>
+<strong style="font-size:16px; font-weight:800; color:#1B3686;">Incoming Customer Orders</strong>
 <button type="button" onclick="loadAdminData()" class="btn-sm btn-tint">Refresh</button>
 </div>
 <div class="item-card" style="padding:10px 12px; margin-bottom:10px; background:#fff;">
@@ -573,7 +573,7 @@ nav button.active { color: #1B3686; font-weight: 800; }
 
 <!-- ADMIN 4: PAYMENT REMINDERS -->
 <div id="admTabPayments" class="hidden">
-<strong style="font-size:15px; display:block; margin-bottom:8px;">Payment Reminder Tracker</strong>
+<strong style="font-size:16px; font-weight:800; color:#1B3686; display:block; margin-bottom:8px;">Payment Reminder Tracker</strong>
 <div class="filter-pills">
 <button type="button" onclick="filterPayments('All')" id="payPillAll" class="pill-btn active">All Unpaid</button>
 <button type="button" onclick="filterPayments('Advance')" id="payPillAdvance" class="pill-btn">Advance</button>
@@ -1623,7 +1623,7 @@ const terms = String(inv.credit_days || '15');
 const termText = terms === 'Advance' ? 'Advance Payment' : `${terms} Days Terms`;
 return `
 <div class="pay-due-card">
-<strong style="font-size:12px; color:#92400e; text-transform:uppercase;">Payment Reminder • Invoice #${inv.invoice_no || 'Pending'}</strong>
+<strong style="font-size:14px; font-weight:800; color:#92400e; text-transform:uppercase;">Payment Reminder • Invoice #${inv.invoice_no || 'Pending'}</strong>
 <p style="font-size:12px; color:#78350f; margin-top:4px;">Amount Due: <b>₹${inv.amount}</b> (${termText})</p>
 </div>`;
 }).join('');
@@ -1753,8 +1753,8 @@ const isPi = `${a.title || ''} ${cleanMessage}`.toLowerCase().includes('proforma
 return `
 <div onclick="handleCustomerAlertClick(${idx})" class="alert-card" style="border-left-color:#15803d; background:#f0fdf4; cursor:pointer;">
 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-<strong style="font-size:12px; color:#1B3686; text-transform:uppercase;">🔔 NEW: ${a.title}</strong>
-<span style="background:#15803d; color:#fff; font-size:10px; padding:2px 7px; border-radius:6px; font-weight:800; white-space:nowrap;">${isPi ? 'Tap to Open PI →' : 'Tap to View ✓'}</span>
+<strong style="font-size:14px; font-weight:800; color:#1B3686; text-transform:uppercase;">🔔 NEW: ${a.title}</strong>
+<span style="background:#15803d; color:#fff; font-size:12px; padding:3px 9px; border-radius:8px; font-weight:800; white-space:nowrap;">${isPi ? 'Tap to Open PI →' : 'Tap to View ✓'}</span>
 </div>
 <p style="font-size:12px; color:#334155; margin-top:4px; white-space:pre-line;">${cleanMessage}</p>
 ${renderAlertAttachmentHtml(attachmentUrl, isPdf, true)}
@@ -2511,7 +2511,7 @@ const pi1Btn = inv.proforma_pdf_url
 return `
 <div class="item-card">
 <div style="display:flex; justify-content:space-between;">
-<strong style="color:#1B3686; font-size:14px;">${titleText}</strong>
+<strong style="color:#1B3686; font-size:16px; font-weight:800;">${titleText}</strong>
 <span class="${inv.payment_status === 'Paid' ? 'btn-green' : 'btn-amber'}" style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px;">${inv.payment_status || 'Unpaid'}</span>
 </div>
 <p style="font-size:12px; color:#475569; margin:6px 0;">Amount: <b>₹${inv.amount || 0}</b> (${inv.credit_days === 'Advance' ? 'Advance' : (inv.credit_days || 15) + ' Days'}) • Transport: <b>${inv.transporter || 'N/A'}</b></p>
