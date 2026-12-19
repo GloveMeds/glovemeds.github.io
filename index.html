@@ -778,7 +778,7 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 <button type="button" onclick="switchTab('BoxRange')" id="navBoxRange" class="active">Box</button>
 <button type="button" onclick="switchTab('LooseGloves')" id="navLooseGloves">Loose</button>
 <button type="button" onclick="switchTab('Cart')" id="navCart">Cart (<span id="cartBadge">0</span>)</button>
-<button type="button" onclick="switchTab('Invoices')" id="navInvoices">Invoices/LR</button>
+<button type="button" onclick="switchTab('Invoices')" id="navInvoices">PI/ Bill/ LR</button>
 <button type="button" onclick="switchTab('Orders')" id="navOrders">Orders</button>
 </nav>
 </div>
@@ -2014,6 +2014,14 @@ return String(rawText || '')
 
 function getPackingUnitConfig(p, isBoxRange) {
 const pack = String(p.packing_details || '').toLowerCase();
+const boxMatch = pack.match(/(\d[\d,]*)\s*box(?:es)?\b/);
+if (boxMatch && boxMatch[1] && !pack.includes('pc') && !pack.includes('pkt')) {
+const boxCount = parseInt(boxMatch[1].replace(/,/g, ''), 10);
+if (boxCount > 0) {
+const cName = pack.includes('gunny') ? 'Gunny' : 'Carton';
+return { multiplier: boxCount, unitLabel: 'Boxes', containerName: cName };
+}
+}
 if (pack.includes('10,000') || pack.includes('10000')) {
 return { multiplier: 10000, unitLabel: 'pc', containerName: 'Gunny' };
 }
@@ -4152,13 +4160,13 @@ hasLr ? `Transport Docket${transporter ? ' (' + transporter + ')' : ''} (${lrUrl
 const docSummary = docTypes.length ? docTypes.join(' + ') : 'New Billing / Dispatch Document';
 
 await sbInsert('alerts', {
-title: `New Document Uploaded: ${docSummary}`,
+title: `New ${docSummary}`,
 message: hasPi
-? `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''}. Please check & tap "PI Feedback" in Invoices/LR to confirm OK or request Qty/Rate/Size changes.`
-: `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''} in your Invoices/LR tab.`,
+? `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''}. Please check & tap "PI Feedback" in PI/ Bill/ LR to confirm OK or request Qty/Rate/Size changes.`
+: `GloveMeds has uploaded ${docSummary}${amount > 0 ? ' for ₹' + amount : ''} in your PI/ Bill/ LR tab.`,
 target_state: 'All',
 target_category: 'All',
-target_customer_id: customer_id,
+target_customer_id: String(customer_id).trim(),
 offer_code: 'DOC'
 });
 
