@@ -111,10 +111,10 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 <label class="field-label">Registered Mobile Number</label>
 <input id="loginMobile" type="tel" placeholder="10-digit mobile number" class="input-box" />
 <label class="field-label">4-Digit PIN</label>
-<input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="input-box" onkeydown="if(event.key==='Enter') handleLogin()" />
+<input id="loginPin" type="password" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="••••" class="input-box" onkeydown="if(event.key==='Enter') handleLogin()" />
 <div id="loginError" class="err-box hidden"></div>
 <button id="loginBtn" type="button" onclick="handleLogin()" class="btn-primary">Login</button>
-<button id="newCustHighlightBtn" type="button" onclick="toggleAuthMode('register')" class="btn-outline" style="background:#1B3686; color:#fff; border:2px solid #2563EB; box-shadow:0 0 0 3px rgba(37,99,235,0.22); padding:12px; font-size:13px;">New Customer? Click Here to Register &amp; Get PIN</button>
+<button id="newCustHighlightBtn" type="button" onclick="toggleAuthMode('register')" class="btn-outline" style="background:#1B3686; color:#fff; border:2px solid #2563EB; box-shadow:0 0 0 3px rgba(37,99,235,0.22); padding:12px; font-size:13px;">1st Time Register once</button>
 </div>
 
 <!-- MULTI-COMPANY PICKER (IF SAME MOBILE HAS MULTIPLE FIRMS) -->
@@ -137,7 +137,7 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 </div>
 <div>
 <label class="field-label">Create 4-Digit PIN *</label>
-<input id="regPin" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 4829" class="input-box" />
+<input id="regPin" type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="e.g. 4829" class="input-box" />
 </div>
 </div>
 <label class="field-label">Additional Mobile Numbers (Comma separated)</label>
@@ -157,6 +157,8 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 </div>
 <label class="field-label">Transport Name</label>
 <input id="regTransport" type="text" placeholder="e.g. VRL Logistics" class="input-box" />
+<label class="field-label">Interested in *</label>
+<input id="regInterestedIn" type="text" placeholder="Box packing or loose gunny" class="input-box" style="border-color:#2563EB; background:#eff6ff;" />
 <label class="field-label">Visiting Card Photo (Optional — helps us verify &amp; set your B2B rates faster)</label>
 <input id="regVisitingCardFile" type="file" accept="image/*" onchange="previewSelectedMedia('regVisitingCardFile','prevRegVisitingCard','image')" class="input-box" />
 <div id="prevRegVisitingCard"></div>
@@ -590,17 +592,20 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 <strong style="font-size:13px; color:#1B3686;">Search &amp; Filter Customers</strong>
 <div id="adminLiveOnlineCustomersBar" style="font-size:10px; font-weight:700; color:#15803d; background:#dcfce7; padding:3px 8px; border-radius:99px;">Online: Checking...</div>
 </div>
-<input id="custSearchInput" type="text" oninput="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" placeholder="Type customer name (e.g. SU for Survir goods), mobile, city..." class="input-box" style="margin-top:7px; padding:8px 10px; font-size:13px;" />
+<div style="position:relative; margin-top:7px;">
+<input id="custSearchInput" type="text" oninput="window.ADMIN_CUST_RENDER_LIMIT=25; renderAdminCustomersList()" placeholder="Type customer name (e.g. SU for Survir goods), mobile, city..." class="input-box" style="padding:8px 34px 8px 10px; font-size:13px;" />
+<button type="button" onclick="document.getElementById('custSearchInput').value=''; window.ADMIN_CUST_RENDER_LIMIT=25; renderAdminCustomersList();" title="Clear search" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:#e2e8f0; border:none; border-radius:99px; width:22px; height:22px; font-size:13px; font-weight:800; color:#334155; cursor:pointer; line-height:1;">×</button>
+</div>
 <div class="grid-2" style="margin-top:7px;">
-<select id="custFilterState" onchange="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" class="input-box state-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
-<select id="custFilterCategory" onchange="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" class="input-box category-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
+<select id="custFilterState" onchange="window.ADMIN_CUST_RENDER_LIMIT=25; renderAdminCustomersList()" class="input-box state-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
+<select id="custFilterCategory" onchange="window.ADMIN_CUST_RENDER_LIMIT=25; renderAdminCustomersList()" class="input-box category-dropdown-all" style="padding:7px 8px; font-size:12px;"></select>
 </div>
 </div>
 
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
 <strong style="font-size:14px;">Registered Customers (<span id="filteredCustCount">0</span>)</strong>
 <label style="font-size:11px; font-weight:700; color:#1B3686; cursor:pointer;">
-<input type="checkbox" id="custNewOnlyFilter" onchange="window.ADMIN_CUST_RENDER_LIMIT=60; renderAdminCustomersList()" /> New Only
+<input type="checkbox" id="custNewOnlyFilter" onchange="window.ADMIN_CUST_RENDER_LIMIT=25; renderAdminCustomersList()" /> New Only
 </label>
 </div>
 <div id="adminCustomersList" style="margin-bottom:14px;"></div>
@@ -644,7 +649,7 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 </div>
 <div>
 <label class="field-label">4-Digit PIN *</label>
-<input id="custPin" type="text" placeholder="e.g. 4321" class="input-box" />
+<input id="custPin" type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="e.g. 4321" class="input-box" />
 </div>
 </div>
 <label class="field-label">Additional Mobile Numbers (Optional)</label>
@@ -1053,7 +1058,7 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 <div class="modal-card">
 <strong style="color:#1B3686; font-size:16px;">Change Admin 4-Digit PIN</strong>
 <label class="field-label">New PIN</label>
-<input id="newPinInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter new 4-digit PIN" class="input-box" />
+<input id="newPinInput" type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="Enter new 4-digit PIN" class="input-box" />
 <button type="button" onclick="saveNewPin()" class="btn-primary">Update PIN</button>
 <button type="button" onclick="document.getElementById('pinModal').classList.add('hidden')" class="btn-outline">Cancel</button>
 </div>
@@ -1101,7 +1106,7 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 <p id="resetPinCustTitle" style="font-size:12px; color:#475569; margin-top:4px;"></p>
 <input type="hidden" id="resetPinCustId" />
 <label class="field-label">New 4-Digit PIN *</label>
-<input id="adminNewCustPin" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 4829" class="input-box" />
+<input id="adminNewCustPin" type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" placeholder="e.g. 4829" class="input-box" />
 <button type="button" onclick="saveAdminCustomerPinReset()" class="btn-primary">Save New PIN &amp; Unlock Account</button>
 <button type="button" onclick="document.getElementById('adminResetPinModal').classList.add('hidden')" class="btn-outline">Cancel</button>
 </div>
@@ -1443,7 +1448,8 @@ vcUploadWarning = ' (Note: Visiting card photo could not be uploaded; you can sh
 }
 btn.textContent = 'Creating Account...';
 }
-const initialRemark = visitingCardUrl ? `[[VC:${visitingCardUrl}]]` : '';
+const interestedIn = (document.getElementById('regInterestedIn')?.value || '').trim();
+const initialRemark = [interestedIn ? `Interested in: ${interestedIn}` : '', visitingCardUrl ? `[[VC:${visitingCardUrl}]]` : ''].filter(Boolean).join(' ');
 const newCustPayload = {
 customer_id: 'CUST-' + Math.floor(1000 + Math.random() * 9000),
 company_name: name,
@@ -1464,6 +1470,7 @@ let created = null;
 try {
 created = await sbInsert('customers', newCustPayload);
 } catch (firstErr) {
+// Retry once after short pause in case iOS Safari dropped an idle connection
 await new Promise(r => setTimeout(r, 500));
 created = await sbInsert('customers', newCustPayload);
 }
@@ -2424,6 +2431,7 @@ if (EDITING_ORDER_ID) {
 const targetOrderId = EDITING_ORDER_ID;
 btn.disabled = true; btn.textContent = 'Updating Order...';
 try {
+const custDisplayName = CURRENT_USER.company_name + (CURRENT_USER.city ? ` (${CURRENT_USER.city})` : '');
 const updatedSummary = `${summaryText} | Edited by Customer`;
 await sbPatch('orders', `order_id=eq.${encodeURIComponent(targetOrderId)}`, {
 items_summary: updatedSummary,
@@ -2510,7 +2518,7 @@ const titleText = inv.invoice_no
 const pi1Btn = inv.proforma_pdf_url
 ? (/\.(svg|html|jpg|jpeg|png|webp)(\?|$)/i.test(String(inv.proforma_pdf_url))
 ? `<button type="button" onclick="openInAppPiViewer('${inv.proforma_pdf_url}', '${(inv.invoice_no || 'Proforma Invoice').replace(/'/g, "\\'")}')" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI</button>`
-: `<button type="button" onclick="openAttachmentInApp('${inv.proforma_pdf_url}', 'PI 1')" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 1</button>`)
+: `<a href="${inv.proforma_pdf_url}" target="_blank" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 1</a>`)
 : '';
 
 return `
@@ -2522,11 +2530,11 @@ return `
 <p style="font-size:12px; color:#475569; margin:6px 0;">Amount: <b>₹${inv.amount || 0}</b> (${inv.credit_days === 'Advance' ? 'Advance' : (inv.credit_days || 15) + ' Days'}) • Transport: <b>${inv.transporter || 'N/A'}</b></p>
 <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
 ${pi1Btn}
-${inv.proforma_pdf_url_2 ? `<button type="button" onclick="openAttachmentInApp('${inv.proforma_pdf_url_2}', 'PI 2')" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 2</button>` : ''}
-${inv.invoice_pdf_url ? `<button type="button" onclick="openAttachmentInApp('${inv.invoice_pdf_url}', 'Invoice 1')" class="btn-sm" style="flex:1; text-align:center;">View Invoice 1</button>` : ''}
-${inv.invoice_pdf_url_2 ? `<button type="button" onclick="openAttachmentInApp('${inv.invoice_pdf_url_2}', 'Invoice 2')" class="btn-sm" style="flex:1; text-align:center;">View Invoice 2</button>` : ''}
-${inv.lr_copy_url ? `<button type="button" onclick="openAttachmentInApp('${inv.lr_copy_url}', 'LR 1')" class="btn-sm btn-tint" style="flex:1; text-align:center;">View LR 1</button>` : ''}
-${inv.lr_copy_url_2 ? `<button type="button" onclick="openAttachmentInApp('${inv.lr_copy_url_2}', 'LR 2')" class="btn-sm btn-tint" style="flex:1; text-align:center;">View LR 2</button>` : ''}
+${inv.proforma_pdf_url_2 ? `<button type="button" onclick="openAttachmentInApp(\'${inv.proforma_pdf_url_2}\', \'PI 2\')" class="btn-sm btn-amber" style="flex:1; text-align:center;">View PI 2</button>` : ''}
+${inv.invoice_pdf_url ? `<button type="button" onclick="openAttachmentInApp(\'${inv.invoice_pdf_url}\', \'Invoice 1\')" class="btn-sm" style="flex:1; text-align:center;">View Invoice 1</button>` : ''}
+${inv.invoice_pdf_url_2 ? `<button type="button" onclick="openAttachmentInApp(\'${inv.invoice_pdf_url_2}\', \'Invoice 2\')" class="btn-sm" style="flex:1; text-align:center;">View Invoice 2</button>` : ''}
+${inv.lr_copy_url ? `<button type="button" onclick="openAttachmentInApp(\'${inv.lr_copy_url}\', \'LR 1\')" class="btn-sm btn-tint" style="flex:1; text-align:center;">View LR 1</button>` : ''}
+${inv.lr_copy_url_2 ? `<button type="button" onclick="openAttachmentInApp(\'${inv.lr_copy_url_2}\', \'LR 2\')" class="btn-sm btn-tint" style="flex:1; text-align:center;">View LR 2</button>` : ''}
 ${(inv.proforma_pdf_url || inv.proforma_pdf_url_2) ? `<button type="button" onclick="openPiFeedbackModal('${inv.id}', '${(inv.invoice_no || 'Proforma Invoice').replace(/'/g, "\\'")}')" class="btn-sm btn-green" style="flex:1; text-align:center;">PI Feedback</button>` : ''}
 </div>
 </div>`;
@@ -2569,6 +2577,7 @@ bodyEl.innerHTML = match ? match[1] : txt;
 bodyEl.innerHTML = `<div style="padding:16px; color:#dc2626; font-size:12px;">Unable to preview inline. <a href="${url}" target="_blank">Open in Browser</a></div>`;
 }
 }
+
 
 function openAttachmentInApp(url, titleLabel) {
   if (!url) return;
@@ -2876,6 +2885,15 @@ if (custLoginBanner) custLoginBanner.classList.add('hidden');
 }
 window.LAST_UNSEEN_LOGINS = unseenLogins.length;
 
+const ORDER_STATUS_OPTIONS = [
+'Pending Dispatch',
+'Route to Area Distributor',
+'Proforma Sent',
+'Partially Dispatched',
+'Dispatched',
+'Delivered'
+];
+
 renderAdminOrdersList();
 if (typeof refreshOnlineCustomersDisplay === 'function') refreshOnlineCustomersDisplay();
 
@@ -2893,7 +2911,7 @@ if (prevRateCust && ADMIN_CUSTOMERS.some(c => c.customer_id === prevRateCust)) d
 autoFillCustomerTransport();
 renderCustomerBulkRateGrid();
 
-const partners = ADMIN_CUSTOMERS.filter(c => ['Distributor', 'Stockist', 'Dealer'].includes(c.category));
+const partners = ADMIN_CUSTOMERS;
 const partnerOpts = `<option value="">-- Direct / Unassigned --</option>` + partners.map(p => `<option value="${p.customer_id}">${p.company_name} (${p.category} • ${p.city || p.state})</option>`).join('');
 document.getElementById('custAssignedPartner').innerHTML = partnerOpts;
 
@@ -3011,6 +3029,7 @@ const dateEntries = Array.from(groupedByDate.entries());
 ordBox.innerHTML = dateEntries.map(([dKey, ordersForDate], idx) => {
 const dayTotal = ordersForDate.reduce((s, x) => s + (Number(x.total_amount) || 0), 0);
 const hasUnseen = ordersForDate.some(x => x.admin_seen === false);
+// Default: expand if searching/filtering, or if explicitly toggled open
 const isExpanded = isSearchingOrFiltering ? true : (window.EXPANDED_ORDER_DATES[dKey] !== undefined ? window.EXPANDED_ORDER_DATES[dKey] : (idx === 0));
 const safeDateKey = dKey.replace(/'/g, "\\'");
 return `
@@ -3147,7 +3166,7 @@ const qRaw = (document.getElementById('custSearchInput').value || '').trim();
 const q = qRaw.toLowerCase();
 const fState = document.getElementById('custFilterState').value;
 const fCat = document.getElementById('custFilterCategory').value;
-const partners = ADMIN_CUSTOMERS.filter(c => ['Distributor', 'Stockist', 'Dealer'].includes(c.category));
+const partners = ADMIN_CUSTOMERS;
 const onlineSet = getOnlineCustomerIdsSet();
 
 const newOnly = !!document.getElementById('custNewOnlyFilter')?.checked;
@@ -3185,10 +3204,10 @@ return String(a.company_name || '').localeCompare(String(b.company_name || ''));
 
 document.getElementById('filteredCustCount').textContent = filtered.length;
 const custListBox = document.getElementById('adminCustomersList');
-const custRenderLimit = window.ADMIN_CUST_RENDER_LIMIT || 60;
+const custRenderLimit = window.ADMIN_CUST_RENDER_LIMIT || 25;
 const visibleCustomers = filtered.slice(0, custRenderLimit);
 const moreCustHtml = filtered.length > visibleCustomers.length
-? `<button type="button" onclick="window.ADMIN_CUST_RENDER_LIMIT=(window.ADMIN_CUST_RENDER_LIMIT||60)+100; renderAdminCustomersList();" class="btn-outline" style="margin-top:6px; padding:8px; font-size:12px;">Show More Customers (${visibleCustomers.length} of ${filtered.length} shown)</button>`
+? `<button type="button" onclick="window.ADMIN_CUST_RENDER_LIMIT=(window.ADMIN_CUST_RENDER_LIMIT||25)+25; renderAdminCustomersList();" class="btn-outline" style="margin-top:6px; padding:8px; font-size:12px;">Show More Customers (${visibleCustomers.length} of ${filtered.length} shown)</button>`
 : '';
 custListBox.innerHTML = visibleCustomers.length ? visibleCustomers.map(c => {
 const assignDropdown = c.category === 'Retailer' ? `
@@ -3757,6 +3776,7 @@ if (!hits.length) {
 matchBox.innerHTML = '<span style="font-size:10px; color:#dc2626; font-weight:700;">No matching customer found</span>';
 return;
 }
+// Auto-select first prefix/substring match and highlight matching pills
 sel.value = hits[0].customer_id;
 renderCustomerBulkRateGrid();
 matchBox.innerHTML = hits.slice(0, 8).map((c, idx) => {
@@ -4004,6 +4024,24 @@ renderAdminUploadedDocsList();
 async function reassignSingleRetailer(retailerId, partnerId) {
 try {
 await sbPatch('customers', `customer_id=eq.${encodeURIComponent(retailerId)}`, { assigned_partner_id: partnerId });
+if (partnerId) {
+const cust = ADMIN_CUSTOMERS.find(c => String(c.customer_id) === String(retailerId));
+const partner = ADMIN_CUSTOMERS.find(p => String(p.customer_id) === String(partnerId));
+if (cust && partner) {
+await Promise.all([
+sbInsert('alerts', {
+title: `Area Partner Assigned: ${partner.company_name}`,
+message: `Your assigned supply partner is ${partner.company_name} (${partner.category}, ${partner.city || partner.state}). Contact: ${partner.mobile}.`,
+target_state: 'All', target_category: 'All', target_customer_id: cust.customer_id, offer_code: 'PARTNER'
+}),
+sbInsert('alerts', {
+title: `New Customer Assigned: ${cust.company_name}`,
+message: `${cust.company_name} (${cust.category}, ${cust.city || cust.state}, Mob: ${cust.mobile}) has been assigned to your account.`,
+target_state: 'All', target_category: 'All', target_customer_id: partner.customer_id, offer_code: 'PARTNER'
+})
+]);
+}
+}
 loadAdminData();
 } catch (err) { alert('Error: ' + err.message); }
 }
@@ -4086,7 +4124,7 @@ return `
 <b>#${inv.invoice_no || 'N/A'}</b> • <b>₹${Number(inv.amount || 0).toLocaleString('en-IN')}</b> ${termTag}
 </div>
 <div style="display:flex; gap:4px; flex-shrink:0;">
-<button type="button" onclick="sendPaymentReminder('${inv.invoice_no || ''}', '${inv.amount || 0}', '${term}')" class="btn-sm btn-amber" style="padding:4px 7px; font-size:10px;">Remind</button>
+<button type="button" onclick="sendPaymentReminder('${inv.invoice_no || ''}', '${inv.amount || 0}', '${term}', '${inv.customer_id}')" class="btn-sm btn-amber" style="padding:4px 7px; font-size:10px;">Remind</button>
 <button type="button" onclick="markInvoicePaid('${inv.id}')" class="btn-sm btn-green" style="padding:4px 7px; font-size:10px;">Paid</button>
 </div>
 </div>`;
@@ -4100,14 +4138,16 @@ ${billRowsHtml}
 }).join('');
 }
 
-async function sendPaymentReminder(invNo, amt, term) {
+async function sendPaymentReminder(invNo, amt, term, customerId = '') {
 try {
 await sbInsert('alerts', {
 title: 'Payment Reminder: Invoice #' + (invNo || 'Pending'),
 message: `Friendly reminder: ₹${amt} (${term === 'Advance' ? 'Advance' : term + ' Days'} terms) is pending.`,
-target_state: 'All', target_category: 'All', offer_code: 'DUE'
+target_state: 'All', target_category: 'All',
+target_customer_id: String(customerId || '').trim(),
+offer_code: 'DUE'
 });
-alert('Payment reminder alert published!');
+alert('Payment reminder alert sent privately to this customer!');
 } catch (err) { alert('Error: ' + err.message); }
 }
 
@@ -4259,7 +4299,7 @@ if (!attachmentUrl) return '';
 if (isPdf) {
 return `
 <div style="margin-top:7px;" onclick="event.stopPropagation();">
-<button type="button" onclick="openAttachmentInApp('${attachmentUrl}', 'Invitation PDF')" class="btn-sm btn-amber" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px;">📄 Open Invitation PDF</button>
+<button type="button" onclick="openAttachmentInApp(\'${attachmentUrl}\', \'Invitation PDF\')" class="btn-sm btn-amber" style="display:inline-flex; align-items:center; gap:5px; padding:6px 10px;">📄 Open Invitation PDF</button>
 </div>`;
 }
 const maxH = compact ? '190px' : '280px';
@@ -4905,6 +4945,7 @@ const W = 900;
 const padX = 28;
 const colX = { sr: 38, desc: 76, descMaxW: 350, qty: 495, rate: 575, amt: 665, gst: 760, final: 862 };
 
+// Measure canvas to compute exact wrapped line heights for every row
 const mCanvas = document.createElement('canvas');
 const mCtx = mCanvas.getContext('2d');
 mCtx.font = '600 13px Arial, sans-serif';
@@ -4929,12 +4970,14 @@ canvas.height = H * scale;
 const ctx = canvas.getContext('2d');
 ctx.scale(scale, scale);
 
+// Background & Outer Border
 ctx.fillStyle = '#ffffff';
 ctx.fillRect(0, 0, W, H);
 ctx.strokeStyle = '#cbd5e1';
 ctx.lineWidth = 2;
 ctx.strokeRect(20, 18, W - 40, H - 36);
 
+// Header
 ctx.fillStyle = '#1B3686';
 ctx.font = 'bold 21px Arial, sans-serif';
 ctx.textAlign = 'left';
@@ -4953,6 +4996,7 @@ ctx.fillStyle = '#64748b';
 ctx.font = '13px Arial, sans-serif';
 ctx.fillText('Date: ' + new Date().toLocaleDateString('en-IN'), W - 38, 76);
 
+// Header Divider
 ctx.strokeStyle = '#1B3686';
 ctx.lineWidth = 2.5;
 ctx.beginPath();
@@ -4960,6 +5004,7 @@ ctx.moveTo(20, headerH - 12);
 ctx.lineTo(W - 20, headerH - 12);
 ctx.stroke();
 
+// Table Header Bar
 const thY = headerH - 10;
 ctx.fillStyle = '#EEF3FF';
 ctx.fillRect(21, thY, W - 42, tableHeadH);
@@ -4976,6 +5021,7 @@ ctx.fillText('Amount', colX.amt, thY + 23);
 ctx.fillText('GST', colX.gst, thY + 23);
 ctx.fillText('Final Amt', colX.final, thY + 23);
 
+// Table Body
 let curY = thY + tableHeadH;
 let subTotal = 0;
 let totalGst = 0;
@@ -5021,6 +5067,7 @@ ctx.lineTo(W - 20, curY);
 ctx.stroke();
 });
 
+// Totals Section
 const totY = curY + 26;
 ctx.textAlign = 'right';
 ctx.fillStyle = '#334155';
@@ -5031,6 +5078,7 @@ ctx.fillStyle = '#1B3686';
 ctx.font = 'bold 17px Arial, sans-serif';
 ctx.fillText('Final Amount with GST: Rs. ' + grandTotal.toFixed(2), W - 38, totY + 48);
 
+// Bank Details Box
 const bankY = totY + 66;
 ctx.fillStyle = '#f8fafc';
 ctx.strokeStyle = '#cbd5e1';
@@ -5279,6 +5327,7 @@ try {
     }
   }
 } catch (e) {}
+
 </script>
 </body>
 </html>
