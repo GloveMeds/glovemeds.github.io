@@ -283,14 +283,20 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 
 <div id="adminOnlinePresenceStrip" style="background:#ecfdf5; border:1px solid #86efac; border-radius:12px; padding:8px 12px; margin-bottom:10px; font-size:11px; color:#065f46; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
 <span><b>🟢 Live Online Customers:</b> <span id="adminOnlineCustomersNames">None active right now</span></span>
-<span style="font-size:10px; color:#047857;">Safe to update when empty</span>
+<div style="display:flex; gap:5px; flex-wrap:wrap;">
+<button type="button" onclick="exportFullDatabaseBackupJson()" class="btn-sm btn-tint" style="padding:3px 8px; font-size:10px;">Backup JSON</button>
+<button type="button" onclick="cleanOldLoginLogs30d()" class="btn-sm btn-amber" style="padding:3px 8px; font-size:10px;">Clean Old Logs (30d+)</button>
+</div>
 </div>
 <div id="adminCustomerLoginAlert" class="new-order-banner hidden" style="background:#EEF3FF; border-color:#93c5fd; border-left-color:#1B3686;">
 <div>
 <strong style="font-size:12px; color:#1B3686;">NEW CUSTOMER LOGIN / SIGN-UP ACTIVITY!</strong>
 <div id="adminCustomerLoginText" style="font-size:11px; color:#1e3a8a; margin-top:2px;"></div>
 </div>
+<div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+<button type="button" onclick="sendAdminAlertsToWhatsapp()" class="btn-sm btn-green" style="white-space:nowrap;">WhatsApp +919969353858</button>
 <button type="button" onclick="acknowledgeCustomerLogins()" class="btn-sm">Acknowledge</button>
+</div>
 </div>
 
 <div class="sub-tabs">
@@ -305,6 +311,47 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 
 <!-- ADMIN 1: ALL ORDERS & AUTO PROFORMA INVOICE GENERATOR -->
 <div id="admTabOrders">
+<div class="item-card" style="background:#f0fdf4; border-color:#86efac; margin-top:0; margin-bottom:14px;">
+<strong style="font-size:14px; color:#166534; display:block; margin-bottom:6px;">📞 Call-Order / Direct Proforma Invoice (PI) Builder</strong>
+<div class="grid-2">
+<div>
+<label class="field-label">Company &amp; GST</label>
+<select id="callPiCompany" onchange="recalcCallPi()" class="input-box">
+<option value="MVA">MVA Healthcare (5% GST)</option>
+<option value="TM">Toonbrands (18% GST)</option>
+<option value="SW">Superwork (18% GST)</option>
+</select>
+</div>
+<div>
+<label class="field-label">Customer</label>
+<select id="callPiCustomerId" onchange="onCallPiCustomerOrProductChange()" class="input-box"></select>
+</div>
+</div>
+<div class="grid-2">
+<div>
+<label class="field-label">Product</label>
+<select id="callPiProductId" onchange="onCallPiCustomerOrProductChange()" class="input-box"></select>
+</div>
+<div>
+<label class="field-label">Size</label>
+<select id="callPiSize" class="input-box"></select>
+</div>
+</div>
+<div class="grid-2">
+<div>
+<label class="field-label">Qty (pcs / boxes)</label>
+<input id="callPiQty" type="number" min="1" value="1" oninput="recalcCallPi()" class="input-box" />
+</div>
+<div>
+<label class="field-label">Rate (₹)</label>
+<input id="callPiRate" type="number" step="any" min="0" value="0" oninput="recalcCallPi()" class="input-box" />
+</div>
+</div>
+<div id="callPiCalcSummary" style="margin-top:8px; background:#fff; border:1px solid #bbf7d0; border-radius:10px; padding:8px 10px; font-size:12px; color:#1e293b; line-height:1.5;">
+Taxable: <b>₹0.00</b> • GST: <b>₹0.00</b> • Total: <b style="color:#1B3686;">₹0.00</b>
+</div>
+<button id="callPiUploadBtn" type="button" onclick="uploadCallOrderPiToCustomer()" class="btn-primary" style="background:#15803d; margin-top:10px;">Generate JPEG PI &amp; Upload to Customer</button>
+</div>
 <div class="item-card" style="background:#EEF3FF; border-color:#c7d2fe; margin-top:0; margin-bottom:14px;">
 <strong style="font-size:14px; color:#1B3686; display:block; margin-bottom:8px;">Auto Proforma Invoice (PI) Builder from Order</strong>
 <div class="pi-subtabs">
@@ -347,7 +394,11 @@ nav button.active { background: #1B3686; color: #fff; border-color: #1B3686; fon
 <input type="checkbox" id="admSortBySizeCb" onchange="renderAdminOrdersList()" />
 <span>Sort items by Size</span>
 </label>
+<div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+<input id="admOrderDateFilter" type="date" onchange="renderAdminOrdersList()" class="input-box" style="padding:3px 6px; font-size:10px; width:auto;" title="Filter by date" />
+<button type="button" onclick="exportOrdersToExcel()" class="btn-sm btn-green" style="padding:4px 8px; font-size:10px;">Export Excel</button>
 <button type="button" onclick="clearAdminOrderFilters()" class="btn-sm btn-tint" style="padding:4px 9px; font-size:10px;">Reset</button>
+</div>
 </div>
 </div>
 <div id="adminOrdersList"></div>
@@ -1433,6 +1484,19 @@ err.textContent = 'Please enter Company Name, valid 10-digit Mobile, PIN, State,
 err.classList.remove('hidden');
 return;
 }
+try {
+const existingCheck = await sbSelect('customers', `or=(mobile.ilike.*${encodeURIComponent(mobile)}*,extra_mobiles.ilike.*${encodeURIComponent(mobile)}*)`);
+const alreadyExists = (existingCheck || []).some(c => {
+if (normalizeMobile10(c.mobile) === mobile) return true;
+const extras = String(c.extra_mobiles || '').split(',').map(m => normalizeMobile10(m)).filter(Boolean);
+return extras.includes(mobile);
+});
+if (alreadyExists) {
+err.textContent = 'You have already registered earlier, just login using your mobile number & PIN.';
+err.classList.remove('hidden');
+return;
+}
+} catch (dupErr) {}
 
 btn.disabled = true; btn.textContent = 'Creating Account...'; err.classList.add('hidden');
 try {
@@ -1603,7 +1667,7 @@ renderOrders(ords || []);
 
 function renderAssignedPartner(partner) {
 const box = document.getElementById('assignedPartnerSection');
-if (CURRENT_USER.category !== 'Retailer') { box.innerHTML = ''; return; }
+if (CURRENT_USER.category === 'Admin') { box.innerHTML = ''; return; }
 if (partner) {
 box.innerHTML = `
 <div class="partner-card">
@@ -2923,6 +2987,7 @@ document.getElementById('handoverToPartner').innerHTML = partnerOnlyOpts;
 renderPartnerRetailerList();
 
 populatePiOrderDropdown();
+populateCallPiDropdowns();
 renderAutoPiPreview();
 renderAdminCustomersList();
 renderAdminPayments();
@@ -2934,6 +2999,8 @@ const sEl = document.getElementById('admOrderSearch');
 if (sEl) sEl.value = '';
 const fEl = document.getElementById('admOrderStatusFilter');
 if (fEl) fEl.value = 'All';
+const dEl = document.getElementById('admOrderDateFilter');
+if (dEl) dEl.value = '';
 const cbEl = document.getElementById('admSortBySizeCb');
 if (cbEl) cbEl.checked = false;
 renderAdminOrdersList();
@@ -2954,6 +3021,7 @@ const ORDER_STATUS_OPTIONS = [
 
 const q = (document.getElementById('admOrderSearch')?.value || '').toLowerCase().trim();
 const stFilter = document.getElementById('admOrderStatusFilter')?.value || 'All';
+const dateFilter = document.getElementById('admOrderDateFilter')?.value || '';
 const sortBySize = !!document.getElementById('admSortBySizeCb')?.checked;
 
 const filtered = (ADMIN_ORDERS || []).filter(o => {
@@ -2961,6 +3029,10 @@ const stVal = String(o.status || '');
 const matchStatus = stFilter === 'All' ||
 (stFilter === 'Cancelled' ? stVal.toLowerCase().includes('cancel') : stVal === stFilter);
 if (!matchStatus) return false;
+if (dateFilter) {
+const oDate = o.created_at ? new Date(o.created_at).toISOString().slice(0,10) : '';
+if (oDate !== dateFilter) return false;
+}
 if (!q) return true;
 const hay = `${o.order_id || ''} ${o.company_name || ''} ${o.customer_type || ''} ${o.items_summary || ''}`.toLowerCase();
 return hay.includes(q);
@@ -3016,7 +3088,8 @@ ${remarkNote}
 <select onchange="updateAdminOrderStatus('${o.order_id}', '${o.customer_id}', this.value)" class="input-box" style="padding:5px 8px; font-size:11px; font-weight:700; width:auto; ${getOrderStatusBadgeStyle(o.status)}">
 ${statusOpts}
 </select>
-${String(o.status || '').toLowerCase().includes('cancel') ? '' : `<button type="button" onclick="cancelAdminOrder('${o.order_id}', '${o.customer_id}')" class="btn-sm btn-red" style="padding:5px 8px;">Cancel</button>`}
+${String(o.status || '').toLowerCase().includes('cancel') ? '' : `<button type="button" onclick="copyOrderForDispatch('${o.order_id}')" class="btn-sm btn-tint" style="padding:5px 7px; font-size:10px;">Copy Dispatch</button>
+<button type="button" onclick="cancelAdminOrder('${o.order_id}', '${o.customer_id}')" class="btn-sm btn-red" style="padding:5px 8px;">Cancel</button>`}
 </div>
 </div>
 </div>`;
@@ -3210,7 +3283,7 @@ const moreCustHtml = filtered.length > visibleCustomers.length
 ? `<button type="button" onclick="window.ADMIN_CUST_RENDER_LIMIT=(window.ADMIN_CUST_RENDER_LIMIT||25)+25; renderAdminCustomersList();" class="btn-outline" style="margin-top:6px; padding:8px; font-size:12px;">Show More Customers (${visibleCustomers.length} of ${filtered.length} shown)</button>`
 : '';
 custListBox.innerHTML = visibleCustomers.length ? visibleCustomers.map(c => {
-const assignDropdown = c.category === 'Retailer' ? `
+const assignDropdown = ['Retailer', 'Distributor', 'Dealer', 'Wholesaler'].includes(c.category) ? `
 <div style="margin-top:6px; padding-top:6px; border-top:1px solid #f1f5f9; display:flex; align-items:center; gap:6px;">
 <span style="font-size:10px; font-weight:700; color:#475569;">Assigned:</span>
 <select onchange="reassignSingleRetailer('${c.customer_id}', this.value)" class="input-box" style="padding:4px 6px; font-size:11px;">
@@ -5327,6 +5400,168 @@ try {
     }
   }
 } catch (e) {}
+
+
+function populateCallPiDropdowns() {
+const cSel = document.getElementById('callPiCustomerId');
+const pSel = document.getElementById('callPiProductId');
+if (cSel) {
+const prevC = cSel.value;
+cSel.innerHTML = '<option value="">-- Select Customer --</option>' + ADMIN_CUSTOMERS.map(c => `<option value="${c.customer_id}">${c.company_name} (${c.city || c.state})</option>`).join('');
+if (prevC && ADMIN_CUSTOMERS.some(c => c.customer_id === prevC)) cSel.value = prevC;
+}
+if (pSel) {
+const prevP = pSel.value;
+pSel.innerHTML = '<option value="">-- Select Product --</option>' + PRODUCTS.map(p => `<option value="${p.product_id}">${p.name} (GST ${p.gst_percent || 5}%)</option>`).join('');
+if (prevP && PRODUCTS.some(p => p.product_id === prevP)) pSel.value = prevP;
+}
+onCallPiCustomerOrProductChange();
+}
+
+function onCallPiCustomerOrProductChange() {
+const cid = document.getElementById('callPiCustomerId')?.value || '';
+const pid = document.getElementById('callPiProductId')?.value || '';
+const szSel = document.getElementById('callPiSize');
+const rateInp = document.getElementById('callPiRate');
+const compSel = document.getElementById('callPiCompany');
+const prod = PRODUCTS.find(p => String(p.product_id) === String(pid));
+if (prod) {
+if (compSel) {
+compSel.value = (Number(prod.gst_percent) === 18) ? 'TM' : 'MVA';
+}
+if (szSel) {
+const sizes = getProductSizes(prod);
+szSel.innerHTML = sizes.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+const custom = ADMIN_RATES.find(r => String(r.customer_id) === String(cid) && String(r.product_id) === String(pid));
+const rateVal = custom && Number(custom.custom_price) > 0 ? Number(custom.custom_price) : (Number(prod.retailer_price) || 0);
+if (rateInp) rateInp.value = rateVal;
+}
+recalcCallPi();
+}
+
+function recalcCallPi() {
+const pid = document.getElementById('callPiProductId')?.value || '';
+const qty = Math.max(0, Number(document.getElementById('callPiQty')?.value) || 0);
+const rate = Math.max(0, Number(document.getElementById('callPiRate')?.value) || 0);
+const comp = document.getElementById('callPiCompany')?.value || 'MVA';
+const prod = PRODUCTS.find(p => String(p.product_id) === String(pid));
+const gstPct = comp === 'MVA' ? (prod && Number(prod.gst_percent) === 5 ? 5 : 5) : 18;
+const taxable = qty * rate;
+const gstAmt = (taxable * gstPct) / 100;
+const total = taxable + gstAmt;
+const box = document.getElementById('callPiCalcSummary');
+if (box) {
+box.innerHTML = `Taxable: <b>₹${taxable.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2})}</b> • GST (${gstPct}%): <b>₹${gstAmt.toFixed(2)}</b> • Total: <b style="color:#1B3686;">₹${total.toFixed(2)}</b>`;
+}
+}
+
+async function uploadCallOrderPiToCustomer() {
+const cid = document.getElementById('callPiCustomerId')?.value || '';
+const pid = document.getElementById('callPiProductId')?.value || '';
+const sz = document.getElementById('callPiSize')?.value || 'Free Size';
+const qty = Math.max(0, Number(document.getElementById('callPiQty')?.value) || 0);
+const rate = Math.max(0, Number(document.getElementById('callPiRate')?.value) || 0);
+const compCode = document.getElementById('callPiCompany')?.value || 'MVA';
+if (!cid || !pid || qty <= 0) { alert('Select Customer, Product, and Qty.'); return; }
+const custObj = ADMIN_CUSTOMERS.find(c => String(c.customer_id) === String(cid));
+const prod = PRODUCTS.find(p => String(p.product_id) === String(pid));
+if (!custObj || !prod) return;
+const gstRate = compCode === 'MVA' ? 5 : 18;
+const amount = qty * rate;
+const gstAmt = (amount * gstRate) / 100;
+const finalAmt = amount + gstAmt;
+const rows = [{ sr: 1, itemText: `${prod.name} (${sz}: ${qty})`, qty, rate, amount, gstRate, gstAmt, finalAmt }];
+const compInfo = getPiCompanyHeaderInfo(compCode);
+const btn = document.getElementById('callPiUploadBtn');
+btn.disabled = true; btn.textContent = 'Generating JPEG & Uploading...';
+try {
+const orderRef = 'CALL-' + String(Date.now()).slice(-6);
+const blob = await buildPiJpegBlobDirect(compInfo, custObj.company_name, orderRef, rows);
+const path = `PI_CALL_${compCode}_${orderRef}.jpg`;
+const upRes = await fetch(`${SUPABASE_URL}/storage/v1/object/glovemeds-docs/${path}`, {
+method: 'POST',
+headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+body: blob
+});
+if (!upRes.ok) throw new Error(await upRes.text());
+const piPublicUrl = `${SUPABASE_URL}/storage/v1/object/public/glovemeds-docs/${path}`;
+const piRefNo = `PI-${compCode}-${orderRef}`;
+await sbInsert('invoices_lr', {
+customer_id: cid, invoice_no: piRefNo, amount: Math.round(finalAmt),
+credit_days: 'Advance', payment_status: 'Unpaid', proforma_pdf_url: piPublicUrl,
+transporter: custObj.transport_name || ''
+});
+await sbInsert('alerts', {
+title: `Proforma Invoice Sent (${compInfo.fromCompany})`,
+message: `GloveMeds has uploaded Call-Order Proforma Invoice (${piRefNo}) for ₹${finalAmt.toFixed(2)}.`,
+target_state: 'All', target_category: 'All', target_customer_id: cid, offer_code: 'DOC'
+});
+alert(`Call-Order PI (${piRefNo}) uploaded to ${custObj.company_name}!`);
+loadAdminData();
+} catch (err) {
+alert('Error: ' + err.message);
+}
+btn.disabled = false; btn.textContent = 'Generate JPEG PI & Upload to Customer';
+}
+
+function sendAdminAlertsToWhatsapp() {
+const logs = (window.ADMIN_LOGIN_LOGS_CACHE || []).filter(l => l.offer_code === 'LOGIN_NEW' || l.offer_code === 'NEW_REG');
+const summary = logs.length
+? logs.slice(0, 8).map(l => `• ${l.title}: ${l.message}`).join('\n')
+: 'GloveMeds Admin check: No new unacknowledged customer logins.';
+const url = 'https://wa.me/919969353858?text=' + encodeURIComponent(summary);
+window.open(url, '_blank', 'noopener');
+}
+
+function exportFullDatabaseBackupJson() {
+const payload = {
+exported_at: new Date().toISOString(),
+customers: ADMIN_CUSTOMERS,
+products: PRODUCTS,
+customer_rates: ADMIN_RATES,
+orders: ADMIN_ORDERS,
+invoices_lr: ADMIN_INVOICES
+};
+const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = `GloveMeds_Backup_${new Date().toISOString().slice(0,10)}.json`;
+a.click();
+}
+
+async function cleanOldLoginLogs30d() {
+if (!confirm('Delete LOGIN_SEEN alert logs older than 30 days?')) return;
+const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
+try {
+await sbDelete('alerts', `target_customer_id=eq.ADMIN_LOGIN_LOG&offer_code=eq.LOGIN_SEEN&created_at=lt.${encodeURIComponent(cutoff)}`);
+alert('Old login logs cleaned!');
+loadAdminData();
+} catch (err) {
+alert('Error: ' + err.message);
+}
+}
+
+function exportOrdersToExcel() {
+if (typeof XLSX === 'undefined') { alert('Excel library loading.'); return; }
+const rows = [['Order ID', 'Customer', 'Category', 'Items', 'Total', 'Status', 'Date']];
+(ADMIN_ORDERS || []).forEach(o => {
+rows.push([o.order_id, o.company_name, o.customer_type, o.items_summary, o.total_amount, o.status, o.created_at]);
+});
+const ws = XLSX.utils.aoa_to_sheet(rows);
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, 'Orders');
+XLSX.writeFile(wb, `GloveMeds_Orders_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function copyOrderForDispatch(orderId) {
+const o = (ADMIN_ORDERS || []).find(x => x.order_id === orderId);
+if (!o) return;
+const cust = ADMIN_CUSTOMERS.find(c => c.customer_id === o.customer_id);
+const text = `DISPATCH SLIP - ${o.order_id}\nFirm: ${o.company_name}\nCity: ${cust?.city || ''}, ${cust?.state || ''}\nTransport: ${cust?.transport_name || 'N/A'}\nItems: ${o.items_summary}\nTotal: ₹${o.total_amount}`;
+navigator.clipboard?.writeText(text);
+alert('Dispatch slip copied!');
+}
 
 </script>
 </body>
